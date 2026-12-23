@@ -1,0 +1,263 @@
+/* The app theme: warm "premium paper" light world and a dark "command-center" world.
+   `.app-theme` on <html> holds the DARK tokens; `[data-tx-theme="light"]` the LIGHT ones.
+   `data-tx-font` is the reading size. Both come from cookies (see app/layout.tsx). */
+
+/* ───────────────────────── READING SIZE (text-only zoom) ─────────────────────────
+   A per-user text size so workers can make the module's text bigger without the layout
+   shifting. We override Tailwind's own font-size tokens (`--text-*`, which the `text-xs`…
+   `text-5xl` utilities read via var()) INSIDE the scope, so every standard text utility
+   re-scales at once — but ONLY the font-size; spacing, boxes and buttons keep their size.
+   Line-heights are unitless ratios, so they follow the font automatically.
+
+   `default` = no override (today's exact sizes). `big` ≈ +15%, `xl` ≈ +30%. Set by
+   the root layout as `data-tx-font` on <html>, remembered in a cookie.
+   (Arbitrary pixel sizes like `text-[10px]` are literal and don't scale — those are only
+   used on a few micro-labels.) */
+.app-theme[data-tx-font='big'] { --tx-font-scale: 1.15; }
+.app-theme[data-tx-font='xl']  { --tx-font-scale: 1.3; }
+.app-theme[data-tx-font='big'],
+.app-theme[data-tx-font='xl'] {
+  --text-xs:   calc(0.75rem  * var(--tx-font-scale));
+  --text-sm:   calc(0.875rem * var(--tx-font-scale));
+  --text-base: calc(1rem     * var(--tx-font-scale));
+  --text-lg:   calc(1.125rem * var(--tx-font-scale));
+  --text-xl:   calc(1.25rem  * var(--tx-font-scale));
+  --text-2xl:  calc(1.5rem   * var(--tx-font-scale));
+  --text-3xl:  calc(1.875rem * var(--tx-font-scale));
+  --text-4xl:  calc(2.25rem  * var(--tx-font-scale));
+  --text-5xl:  calc(3rem     * var(--tx-font-scale));
+}
+
+/* The module also uses a lot of fixed-pixel micro-labels (mostly the mobile cards: party name,
+   pieces, design lines) via `text-[10px]` etc. Those are literal px and ignore `--text-*`, so we
+   route them through their own tokens and scale those too — the `text-[10px]` classes were swept to
+   `text-[length:var(--tx-fs-10,10px)]`. Base = the original px (IDENTICAL at the default size); the
+   fallback in the class keeps them safe even if a token is ever missing. */
+.app-theme {
+  --tx-fs-9: 9px;  --tx-fs-10: 10px; --tx-fs-11: 11px; --tx-fs-12: 12px; --tx-fs-13: 13px;
+}
+.app-theme[data-tx-font='big'],
+.app-theme[data-tx-font='xl'] {
+  --tx-fs-9:  calc(9px  * var(--tx-font-scale));
+  --tx-fs-10: calc(10px * var(--tx-font-scale));
+  --tx-fs-11: calc(11px * var(--tx-font-scale));
+  --tx-fs-12: calc(12px * var(--tx-font-scale));
+  --tx-fs-13: calc(13px * var(--tx-font-scale));
+}
+
+/* ───────────────────────── DARK ───────────────────────── */
+.app-theme {
+  color-scheme: dark;
+  --radius: 0.9rem;
+
+  /* shadcn semantic tokens — the whole module re-skins from here */
+  --background: oklch(0.16 0.010 168);
+  --foreground: oklch(0.93 0.012 150);
+  --card: oklch(0.205 0.012 168);
+  --card-foreground: oklch(0.93 0.012 150);
+  --popover: oklch(0.205 0.012 168);
+  --popover-foreground: oklch(0.93 0.012 150);
+  --primary: oklch(0.92 0.015 150);
+  --primary-foreground: oklch(0.20 0.012 168);
+  --secondary: oklch(0.26 0.012 168);
+  --secondary-foreground: oklch(0.93 0.012 150);
+  --muted: oklch(0.255 0.010 168);
+  --muted-foreground: oklch(0.70 0.015 158);
+  --accent: oklch(0.29 0.014 168);
+  --accent-foreground: oklch(0.95 0.012 150);
+  --destructive: oklch(0.62 0.21 25);
+  --border: oklch(0.31 0.012 168);
+  --input: oklch(0.33 0.012 168);
+  --ring: oklch(0.72 0.12 168);
+
+  /* ── futuristic token layer (consumed by the Flow primitives) ── */
+  /* department / stage accents, brightened for a dark ground */
+  --tx-await:  oklch(0.72 0.03 260);
+  --tx-check:  oklch(0.68 0.11 255);
+  --tx-prod:   oklch(0.74 0.14 66);
+  --tx-stitch: oklch(0.68 0.17 300);
+  --tx-va:     oklch(0.72 0.12 168);
+  --tx-deliv:  oklch(0.70 0.15 248);
+  --tx-refin:  oklch(0.68 0.20 18);
+  --tx-ok:     oklch(0.72 0.14 158); /* the "done / delivered" green */
+  --tx-late:   oklch(0.70 0.19 25);  /* the Value-Add-overdue row/card highlight */
+
+  /* dashboard traffic lights — readable TEXT, a BAR/dot FILL, and a chip BG per state (dark) */
+  --tx-good: oklch(0.80 0.14 155);  --tx-good-fill: oklch(0.72 0.14 155);  --tx-good-bg: color-mix(in oklch, oklch(0.72 0.14 155) 16%, var(--card));
+  --tx-mid:  oklch(0.82 0.15 85);   --tx-mid-fill:  oklch(0.78 0.15 85);   --tx-mid-bg:  color-mix(in oklch, oklch(0.78 0.15 85) 16%, var(--card));
+  --tx-bad:  oklch(0.72 0.16 25);   --tx-bad-fill:  oklch(0.66 0.17 25);   --tx-bad-bg:  color-mix(in oklch, oklch(0.66 0.17 25) 16%, var(--card));
+
+  /* glass + stroke surfaces */
+  --tx-glass:    rgba(255, 255, 255, 0.038);
+  --tx-glass-2:  rgba(255, 255, 255, 0.058);
+  --tx-stroke:   rgba(255, 255, 255, 0.09);
+  --tx-stroke-2: rgba(255, 255, 255, 0.15);
+  --tx-blur:     saturate(140%) blur(14px);
+  --tx-track:    rgba(255, 255, 255, 0.10);
+
+  /* ambient page wash — a couple of soft coloured light sources on graphite */
+  --tx-page-bg:
+    radial-gradient(1100px 560px at 12% -10%, oklch(0.26 0.04 168 / 0.55) 0%, transparent 55%),
+    radial-gradient(900px 480px at 100% -5%, oklch(0.24 0.05 248 / 0.45) 0%, transparent 52%),
+    var(--background);
+}
+
+/* ───────────────────────── LIGHT (default) ─────────────────────────
+   The original "premium paper" world, the default. */
+.app-theme[data-tx-theme="light"] {
+  color-scheme: light;
+
+  --background: oklch(0.984 0.005 85);
+  --foreground: oklch(0.25 0.012 70);
+  --card: oklch(0.999 0.001 85);
+  --card-foreground: oklch(0.25 0.012 70);
+  --popover: oklch(0.999 0.001 85);
+  --popover-foreground: oklch(0.25 0.012 70);
+  --primary: oklch(0.27 0.014 65);
+  --primary-foreground: oklch(0.985 0.005 85);
+  --secondary: oklch(0.958 0.007 85);
+  --secondary-foreground: oklch(0.27 0.014 65);
+  --muted: oklch(0.966 0.006 85);
+  --muted-foreground: oklch(0.54 0.012 72);
+  --accent: oklch(0.955 0.008 85);
+  --accent-foreground: oklch(0.27 0.014 65);
+  --destructive: oklch(0.577 0.21 25);
+  --border: oklch(0.912 0.006 82);
+  --input: oklch(0.902 0.007 82);
+  --ring: oklch(0.68 0.03 68);
+
+  --tx-await:  oklch(0.52 0.03 260);
+  --tx-check:  oklch(0.50 0.09 255);
+  --tx-prod:   oklch(0.54 0.14 60);
+  --tx-stitch: oklch(0.50 0.16 300);
+  --tx-va:     oklch(0.50 0.12 168);
+  --tx-deliv:  oklch(0.50 0.15 248);
+  --tx-refin:  oklch(0.54 0.19 18);
+  --tx-ok:     oklch(0.52 0.12 150);
+  --tx-late:   oklch(0.58 0.20 25);
+
+  /* dashboard traffic lights (light) — the original "pastel fill, darker readable text" values */
+  --tx-good: oklch(0.42 0.09 150);  --tx-good-fill: oklch(0.85 0.08 150);  --tx-good-bg: oklch(0.955 0.035 150);
+  --tx-mid:  oklch(0.45 0.09 70);   --tx-mid-fill:  oklch(0.86 0.09 85);   --tx-mid-bg:  oklch(0.965 0.04 85);
+  --tx-bad:  oklch(0.47 0.13 25);   --tx-bad-fill:  oklch(0.83 0.09 20);   --tx-bad-bg:  oklch(0.96 0.028 20);
+
+  --tx-glass:    rgba(255, 255, 255, 0.72);
+  --tx-glass-2:  rgba(255, 255, 255, 0.9);
+  --tx-stroke:   rgba(20, 30, 25, 0.10);
+  --tx-stroke-2: rgba(20, 30, 25, 0.16);
+  --tx-blur:     saturate(130%) blur(12px);
+  --tx-track:    rgba(20, 30, 25, 0.08);
+
+  --tx-page-bg:
+    radial-gradient(1100px 560px at 12% -10%, #ffffff 0%, transparent 55%),
+    radial-gradient(900px 500px at 100% -5%, oklch(0.95 0.02 168) 0%, transparent 55%),
+    var(--background);
+}
+
+/* ───────────────────────── shared surface + depth ───────────────────────── */
+
+/* The ambient page wash. Put on the module's scroll container (see page shell). */
+.app-theme .tx-page { background: var(--tx-page-bg); background-attachment: fixed; }
+
+/* A frosted glass panel. The one surface the whole command-center is built from. */
+.app-theme .tx-glass {
+  background: var(--tx-glass);
+  border: 1px solid var(--tx-stroke);
+  -webkit-backdrop-filter: var(--tx-blur);
+  backdrop-filter: var(--tx-blur);
+}
+.app-theme .tx-glass-2 { background: var(--tx-glass-2); }
+
+/* A lifted card surface WITHOUT backdrop-blur — safe to use on the many dashboard panels at once. */
+.app-theme .tx-card { background: var(--tx-glass-2); border: 1px solid var(--tx-stroke); }
+
+/* Value-Add-overdue highlight — a red-tinted gradient that reads on BOTH grounds (replaces the old
+   Tailwind `dark:` classes, which never fired because the module themes via data-tx-theme, not `.dark`). */
+.app-theme .tx-late-row {
+  background-image: linear-gradient(90deg, color-mix(in oklch, var(--tx-late) 18%, var(--card)), color-mix(in oklch, var(--tx-late) 7%, var(--card)));
+  outline: 1px solid color-mix(in oklch, var(--tx-late) 50%, transparent);
+  outline-offset: -1px;
+}
+.app-theme .tx-late-row:hover {
+  background-image: linear-gradient(90deg, color-mix(in oklch, var(--tx-late) 26%, var(--card)), color-mix(in oklch, var(--tx-late) 12%, var(--card)));
+}
+.app-theme .tx-late-card {
+  background-image: linear-gradient(135deg, color-mix(in oklch, var(--tx-late) 16%, var(--card)), color-mix(in oklch, var(--tx-late) 5%, var(--card)));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--tx-late) 50%, transparent);
+}
+
+/* Smooth light⇄dark switch: colour transitions are enabled ONLY for the ~450ms the toggle runs
+   (the provider adds `.tx-animating`), so the tokens cross-fade without ever slowing normal
+   interaction. Only colour-ish props animate — layout/transform are untouched. Gradients can't
+   transition, so those few accents snap; everything else fades together. */
+.app-theme.tx-animating,
+.app-theme.tx-animating *,
+.app-theme.tx-animating *::before,
+.app-theme.tx-animating *::after {
+  transition: background-color 0.4s ease, border-color 0.4s ease, color 0.4s ease,
+    fill 0.4s ease, stroke 0.4s ease, outline-color 0.4s ease, box-shadow 0.4s ease !important;
+}
+
+/* Premium frame for every module dialog/form (challan & masters forms, step/history/remark, the ⌘K palette):
+   rounder corners, a softer token border, and a deeper lifted shadow. 
+   The dialog body stays opaque (--background) for readable forms. */
+.app-theme [data-slot="dialog-content"] {
+  border-radius: 20px;
+  border-color: var(--tx-stroke-2);
+  box-shadow: 0 24px 64px -22px rgba(0, 0, 0, 0.55);
+}
+.app-theme[data-tx-theme="light"] [data-slot="dialog-content"] {
+  box-shadow: 0 20px 52px -20px rgba(60, 70, 60, 0.22);
+}
+
+/* A frosted, slightly translucent sticky header — occludes content scrolling under it without the flat look. */
+.app-theme .tx-header {
+  background: color-mix(in oklch, var(--background) 80%, transparent);
+  -webkit-backdrop-filter: saturate(150%) blur(14px);
+  backdrop-filter: saturate(150%) blur(14px);
+  border-bottom: 1px solid var(--tx-stroke);
+}
+
+/* Soft premium depth — kept as the same class names the components already use. */
+.app-theme .t-shadow-sm { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+.app-theme .t-shadow { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 16px 40px -18px rgba(0, 0, 0, 0.6); }
+.app-theme[data-tx-theme="light"] .t-shadow-sm { box-shadow: 0 1px 2px oklch(0.3 0.02 70 / 0.05); }
+.app-theme[data-tx-theme="light"] .t-shadow { box-shadow: 0 1px 2px oklch(0.3 0.02 70 / 0.05), 0 10px 26px -14px oklch(0.3 0.03 70 / 0.16); }
+
+/* ───────────────────────── motion ─────────────────────────
+   GPU-friendly only (opacity / background-position / transform). Capped and killed under
+   reduced-motion so the factory phones never jank. */
+@keyframes tx-flow { to { background-position: -220% 0; } }
+@keyframes tx-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+@keyframes tx-pop-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+/* A gentle scale + fade entrance — used by the dashboard donuts/charts on appear. */
+.app-theme .tx-pop-in { animation: tx-pop-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; transform-origin: center; }
+
+/* The animated conveyor line between two stage nodes. */
+.app-theme .tx-flow-line {
+  position: relative;
+  border-radius: 999px;
+  background: var(--tx-track);
+  overflow: hidden;
+}
+.app-theme .tx-flow-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--tx-c, var(--tx-check)), transparent);
+  background-size: 220% 100%;
+  animation: tx-flow 1.6s linear infinite;
+}
+.app-theme .tx-livedot { animation: tx-pulse 2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-theme .tx-flow-line::after { animation: none; opacity: 0.55; }
+  .app-theme .tx-livedot { animation: none; }
+  .app-theme .tx-pop-in { animation: none; }
+  /* Instant theme flip — no cross-fade. */
+  .app-theme.tx-animating,
+  .app-theme.tx-animating *,
+  .app-theme.tx-animating *::before,
+  .app-theme.tx-animating *::after { transition: none !important; }
+}
