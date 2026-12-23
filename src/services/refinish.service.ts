@@ -240,7 +240,7 @@ export async function updateRefinish(access: Access, id: string, input: Refinish
     const [challan] = await tx.select({ clientId: challans.clientId }).from(challans).where(eq(challans.id, head.challanId));
     const { lines } = await cleanLines(tx, { partyId: challan.clientId, challanId: head.challanId, sourceRefinishId: head.parentId, items: input.items }, false);
     if (newNo && newNo !== head.refinishNo) {
-      const [clash] = await tx.select({ id: refinishes.id }).from(refinishes).where(and(eq(refinishes.refinishNo, newNo), ne(refinishes.id, id)));
+      const [clash] = await tx.select({ id: refinishes.id }).from(refinishes).where(and(eq(refinishes.refinishNo, newNo), ne(refinishes.id, id), isNull(refinishes.deletedAt)));
       if (clash) throw taken();
     }
     // A reason and notes that were not sent stay as they are; a sent reason cannot be blank.

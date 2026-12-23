@@ -184,7 +184,7 @@ export const labels = pgTable('labels', {
 // ---- work ----
 export const challans = pgTable('challans', {
   id: id(),
-  challanNo: varchar('challan_no', { length: 40 }).notNull().unique(),
+  challanNo: varchar('challan_no', { length: 40 }).notNull(),
   clientId: uuid('client_id').notNull().references(() => clients.id),
   challanDate: date('challan_date').notNull(),
   notes: text('notes'),
@@ -198,6 +198,7 @@ export const challans = pgTable('challans', {
   updatedAt: updatedAt(),
   ...softDelete(),
 }, (t) => [
+  uniqueIndex('challans_challan_no_key').on(t.challanNo).where(live),
   check('challans_reason_check', sql`${t.status} = 'active' OR ${t.statusReasonId} IS NOT NULL`),
   check('challans_version_check', sql`${t.version} > 0`),
   index('challans_date_idx').on(t.challanDate.desc()).where(live),
@@ -301,7 +302,7 @@ export const challanLabels = pgTable('challan_labels', {
 // ---- refinish ----
 export const refinishes = pgTable('refinishes', {
   id: id(),
-  refinishNo: varchar('refinish_no', { length: 40 }).notNull().unique(),
+  refinishNo: varchar('refinish_no', { length: 40 }).notNull(),
   challanId: uuid('challan_id').notNull().references(() => challans.id),
   parentId: uuid('parent_id').references((): AnyPgColumn => refinishes.id),
   reasonId: uuid('reason_id').notNull().references(() => reasons.id),
@@ -313,6 +314,7 @@ export const refinishes = pgTable('refinishes', {
   updatedAt: updatedAt(),
   ...softDelete(),
 }, (t) => [
+  uniqueIndex('refinishes_refinish_no_key').on(t.refinishNo).where(live),
   check('refinishes_parent_check', sql`${t.parentId} <> ${t.id}`),
   index('refinishes_date_idx').on(t.createdAt.desc()).where(live),
   index('refinishes_challan_idx').on(t.challanId),

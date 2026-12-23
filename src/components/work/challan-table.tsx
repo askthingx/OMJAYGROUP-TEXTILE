@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Eye, Info, Pencil, Trash2, Undo2 } from 'lucide-react';
+import { Info, Pencil, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -46,7 +46,7 @@ export function ChallanTable({ rows, onAction, onHistory, onEdit, onDelete }: {
         <tr className={cn('cursor-pointer border-t border-border transition hover:bg-accent/50', isValueAddLate(cfg, c, alerts.valueAddDays) && LATE_ROW)} onClick={() => router.push(`/challan/${c.id}`)}>
           <td className="px-3.5 py-3 align-top">
             {c.labels.length > 0 && <ChallanLabels labels={c.labels} className="mb-1.5 font-normal" />}
-            {/* Number + eye on one row: the number wraps in its own space, the eye stays right after it (never below). */}
+            {/* Number + notes (i) on one row: the number wraps in its own space, the (i) stays right after it (never below). */}
             <span className="flex items-start gap-1.5">
               <span className="font-semibold tabular-nums [overflow-wrap:anywhere]">{c.challan_no}</span>
               {c.notes && (
@@ -56,7 +56,7 @@ export function ChallanTable({ rows, onAction, onHistory, onEdit, onDelete }: {
                       type="button" onClick={(e) => e.stopPropagation()} title={t('notes')} aria-label={t('notes')}
                       className="inline-grid h-5 w-5 shrink-0 place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
                     >
-                      <Eye className="h-3.5 w-3.5" />
+                      <Info className="h-3.5 w-3.5" />
                     </button>
                   </PopoverTrigger>
                   <PopoverContent align="start" onClick={(e) => e.stopPropagation()} className="w-64 max-w-[calc(100vw-2rem)]">

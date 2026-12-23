@@ -364,7 +364,7 @@ export async function updateChallan(access: Access, id: string, input: ChallanIn
   await db.transaction(async (tx) => {
     const { head, lines: current } = await lockChallan(tx, id);
     if (renamed && renamed !== head.challanNo) {
-      const [clash] = await tx.select({ id: challans.id }).from(challans).where(and(eq(challans.challanNo, renamed), ne(challans.id, id)));
+      const [clash] = await tx.select({ id: challans.id }).from(challans).where(and(eq(challans.challanNo, renamed), ne(challans.id, id), isNull(challans.deletedAt)));
       if (clash) throw new ApiError('This number is already used. Please choose another.', 409);
     }
     const lines = await resolveLines(tx, access.userId, c, false);
