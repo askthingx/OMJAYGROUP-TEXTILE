@@ -33,7 +33,11 @@ function sameOrigin(request: Request) {
   const origin = request.headers.get('origin');
   if (!origin) return true;
   const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
-  return URL.canParse(origin) && new URL(origin).host === host;
+  if (!URL.canParse(origin)) return false;
+  const from = new URL(origin).host;
+  // A forwarded port while developing, as in next.config.ts.
+  const forwarded = process.env.NODE_ENV === 'development' && from === 'localhost:3000' && Boolean(host?.endsWith('.devtunnels.ms'));
+  return from === host || forwarded;
 }
 
 type Call = { request: Request; access: Access; id: string; query: URLSearchParams; body: () => Promise<Record<string, unknown>> };
