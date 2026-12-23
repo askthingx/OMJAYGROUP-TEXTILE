@@ -20,3 +20,4 @@ export async function skipPassword() {
   await accountService.keepPassword(user.id);
   redirect('/');
 }
+
