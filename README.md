@@ -31,6 +31,18 @@ run `npm run seed` once.
   database or a backup can read them too: restrict database access and encrypt backups.
 - Back up the database daily and test a restore.
 
+### With Docker
+
+Needs Docker, and a `.env` file next to `docker-compose.yml`. The app runs on port 3001.
+
+```bash
+bash deploy-docker.sh                      # pull, build and start; run again for every update
+docker compose logs -f                     # logs
+docker compose run --rm web npm run seed   # super admin, once
+```
+
+`deploy.sh` does the same with PM2 instead. Use only one of them at a time.
+
 ## Documentation
 
 | File | Purpose |
