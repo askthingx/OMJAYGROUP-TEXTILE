@@ -1,0 +1,17 @@
+node_modules
+.next
+.env*
+*.tsbuildinfo
+next-env.d.ts
+
+# logs, test output, editor and OS files
+*.log
+coverage
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+
+# keys and local tool settings
+*.pem
+.claude/settings.local.json
