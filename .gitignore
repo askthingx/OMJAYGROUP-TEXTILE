@@ -15,3 +15,6 @@ Thumbs.db
 # keys and local tool settings
 *.pem
 .claude/settings.local.json
+
+# the template without real values is committed
+!.env.example
