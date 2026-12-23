@@ -18,8 +18,8 @@
     npm i -g pm2
   fi
 
-  if [ ! -f .env.production ]; then
-    echo "ERROR: .env.production is missing"
+  if [ ! -f .env ]; then
+    echo "ERROR: .env is missing"
     exit 1
   fi
 
