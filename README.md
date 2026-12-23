@@ -38,8 +38,10 @@ Needs Docker, and a `.env` file next to `docker-compose.yml`. The app runs on po
 ```bash
 bash deploy-docker.sh                      # pull, build and start; run again for every update
 docker compose logs -f                     # logs
-docker compose run --rm web npm run seed   # super admin, once
+docker compose run --rm web npm run seed   # super admin, by hand
 ```
+
+The container also runs the seed on every start. An existing super admin and password are left as they are.
 
 `deploy.sh` does the same with PM2 instead. Use only one of them at a time.
 
