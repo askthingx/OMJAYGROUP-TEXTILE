@@ -5,6 +5,7 @@ import { ShieldCheck, UserRound } from 'lucide-react';
 import { saveUser } from '@/app/(app)/users/actions';
 import { ActionForm } from '@/components/ui/action-form';
 import { Field } from '@/components/ui/field';
+import { PasswordField } from '@/components/ui/password-field';
 import { useT } from '@/components/ui/language-provider';
 import { card, fieldLabel, ghost } from '@/components/ui/styles';
 import { ASSIGNABLE_ROLES, ROLE_KEYS, type Role } from '@/lib/access-rules';
@@ -39,9 +40,10 @@ function AllRights({ className, text }: { className?: string; text: string }) {
   );
 }
 
-export function UserForm({ editing, canResetPassword, granted }: {
+export function UserForm({ editing, canResetPassword, currentPassword, granted }: {
   editing?: { id: string; name: string; email: string | null; mobile: string | null; role: Role; isBaseAdmin: boolean; isActive: boolean };
   canResetPassword: boolean;
+  currentPassword?: string | null;
   granted: Permission[];
 }) {
   const t = useT();
@@ -69,7 +71,7 @@ export function UserForm({ editing, canResetPassword, granted }: {
               <Field label={t('email')} name="email" type="email" defaultValue={editing?.email ?? ''} required maxLength={150} />
               <Field label={t('mobile')} name="mobile" defaultValue={editing?.mobile ?? ''} inputMode="numeric" required maxLength={10} />
               {canResetPassword && (
-                <Field label={t(editing ? 'passwordKeep' : 'passwordNew')} name="password" type="text" autoComplete="off" required={!editing} maxLength={72} />
+                <PasswordField label={t(!editing ? 'passwordNew' : currentPassword ? 'password' : 'passwordKeep')} name="password" autoComplete="new-password" required={!editing} defaultValue={currentPassword ?? ''} hint={currentPassword === null ? t('passwordUnknown') : undefined} />
               )}
               {locked ? <input type="hidden" name="isActive" value="true" /> : (
                 <div className="grid grid-cols-2 gap-2">

@@ -50,7 +50,6 @@ tests/            unit tests
 | Challan | `/challan/[id]` | `user-side/work/README.md` |
 | Masters | `/masters` | `user-side/work/README.md` |
 | Users and rights | `/users` | `admin-side/users/README.md` |
-| My account | `/account` | `admin-side/users/README.md` |
 | Settings | `/settings` | `admin-side/settings/README.md` |
 
 ## Technical stack

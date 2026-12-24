@@ -7,7 +7,7 @@ import { useT } from './language-provider';
 import { fieldLabel, input } from './styles';
 import { useNoAutofill } from './use-no-autofill';
 
-export function PasswordField({ label, noAutofill, ...props }: { label: string; noAutofill?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'id'>) {
+export function PasswordField({ label, noAutofill, hint, ...props }: { label: string; noAutofill?: boolean; hint?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'id'>) {
   const [visible, setVisible] = useState(false);
   const id = useId();
   const t = useT();
@@ -22,6 +22,7 @@ export function PasswordField({ label, noAutofill, ...props }: { label: string; 
           <Icon name={visible ? 'eyeOff' : 'eye'} />
         </button>
       </div>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
       {error && <p className="mt-1 text-xs text-destructive">{t(error)}</p>}
     </div>
   );

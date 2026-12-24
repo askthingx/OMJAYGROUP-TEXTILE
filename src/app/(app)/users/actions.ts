@@ -10,6 +10,13 @@ import { userInput } from '@/validators/user';
 
 export async function saveUser(_state: FormState, data: FormData): Promise<FormState> {
   const { user } = await getContext();
+  // The super admin's own details are fixed, so only the password is read.
+  if (user.role === 'super_admin' && data.get('id') === user.id) {
+    const own = userInput.pick({ password: true }).safeParse(Object.fromEntries(data));
+    if (!own.success) return invalid(own.error);
+    await userService.saveOwnPassword(user, own.data.password);
+    redirect('/users');
+  }
   const parsed = userInput.safeParse({ ...Object.fromEntries(data), permissions: data.getAll('permissions') });
   if (!parsed.success) {
     const state = invalid(parsed.error);
@@ -22,7 +29,8 @@ export async function saveUser(_state: FormState, data: FormData): Promise<FormS
   if (result === 'emailUsed') return { error: 'invalid', fields: { email: result } };
   if (result === 'mobileUsed') return { error: 'invalid', fields: { mobile: result } };
   if (result !== 'ok') return { error: result };
-  revalidatePath('/users');
+  // Your own name also shows in the header.
+  revalidatePath(parsed.data.id === user.id ? '/' : '/users', 'layout');
   redirect('/users');
 }
 

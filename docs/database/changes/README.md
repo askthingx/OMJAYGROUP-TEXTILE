@@ -4,6 +4,9 @@ SQL files in this folder run **by themselves** when the app starts (`npm run dev
 order, each one once. The table `migration_history` records what ran (`scripts/migrate.ts`; `npm run migrate` runs it
 alone). A missing database is created first.
 
+While `npm run dev` is running, a new file runs as soon as it is saved (`scripts/dev.mjs`); no restart. Name a file
+you are still writing with a leading `_`, and rename it when it is ready. A deployed server runs files when it starts.
+
 ## Making a change
 
 1. Copy `_TEMPLATE.sql` to a **new** file, `YYYY-MM-DD-<module>-<short-desc>.sql`, for example

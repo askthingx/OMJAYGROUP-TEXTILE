@@ -21,7 +21,7 @@ export default async function LoginPage() {
       {(await importAvailable()) && <div className="fixed right-4 top-4 z-10"><ExportDataButton /></div>}
       <AuthCard title="Om Jay Creation" subtitle={t('signInSubtitle')}>
         <ActionForm requireChange={false} action={signIn} submitLabel={t('signIn')} pendingLabel={t('signingIn')} className="grid gap-3 [&>button[type=submit]]:mt-1 [&>button[type=submit]]:justify-self-stretch">
-          <Field label={t('loginId')} name="loginId" placeholder={t('loginIdHint')} autoComplete="username" noAutofill required maxLength={150} />
+          <Field label={t('loginId')} name="loginId" numberOrEmail pattern=".*[^0-9].*|[0-9]{10}" title={t('badMobile')} placeholder={t('loginIdHint')} autoComplete="username" noAutofill required maxLength={150} />
           <PasswordField label={t('password')} name="password" placeholder={t('passwordHint')} autoComplete="current-password" noAutofill required />
         </ActionForm>
       </AuthCard>
