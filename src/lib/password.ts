@@ -1,8 +1,14 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { compare, hash } from 'bcryptjs';
 
 export const MIN_PASSWORD_LENGTH = 8;
 
-const digest = (value: string) => createHash('sha256').update(value).digest();
+/** Passwords are stored only as bcrypt hashes, the same kind the old app made, so its users keep theirs. */
+export const hashPassword = (password: string) => hash(password, 10);
 
-/** Compares in constant time, so the answer does not leak how much of a guess was right. */
-export const samePassword = (given: string, stored: string) => timingSafeEqual(digest(given), digest(stored));
+/** Compared against when there is no such account, so a wrong login takes as long as a wrong password. */
+const NOBODY = '$2b$10$CwTycUXWue0Thq9StjUM0uJ8.5pN0WjnCq8DPd0XJQkq5pDqy7c1e';
+
+export async function samePassword(given: string, stored: string | undefined) {
+  const matches = await compare(given, stored ?? NOBODY);
+  return Boolean(stored) && matches;
+}

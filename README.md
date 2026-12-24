@@ -10,25 +10,22 @@ Tracks a client's cloth through the factory: check, production, stitch, value ad
 
 Needs Node 22+ and PostgreSQL 15+.
 
-1. Create the database: `CREATE DATABASE om_jay_creation;`
-2. Run the files in `docs/database/changes/` in date order (pgAdmin Query Tool on `om_jay_creation`).
-3. Copy `.env.example` to `.env.local` and fill it in.
+1. `npm install`
+2. Copy `.env.example` to `.env.local` and fill it in.
    `DATABASE_URL` looks like `postgres://postgres:<password>@localhost:5432/om_jay_creation`.
-4. Run:
+3. Run. Nothing to do by hand: the database is created if it is missing, and the SQL files of
+   `docs/database/changes/` that it has not had yet are run.
 
    ```bash
-   npm install
-   npm run dev       # seeds the super admin if missing, then http://localhost:3000
+   npm run dev       # database, SQL files, super admin, then http://localhost:3000
    ```
 
-You may remove the `SUPER_ADMIN_*` lines from `.env.local` once the account exists. For production,
-run `npm run seed` once.
+You may remove the `SUPER_ADMIN_*` lines from `.env.local` once the account exists.
 
 ## Production
 
 - `npm run build` then `npm start`, behind HTTPS and a reverse proxy that sets `X-Forwarded-For`.
-- Passwords are stored as plain text so the super admin can read them. Anyone who can open the
-  database or a backup can read them too: restrict database access and encrypt backups.
+- Passwords are stored only as bcrypt hashes; nobody can read them. A forgotten one is replaced by the super admin.
 - Back up the database daily and test a restore.
 
 ### With Docker

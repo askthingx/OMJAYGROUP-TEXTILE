@@ -10,7 +10,7 @@ docs/
 ├── TEAM_ONBOARDING.md                          # start here
 ├── README.md                                   # this file
 ├── COMPREHENSIVE_APPLICATION_DOCUMENTATION.md  # app-wide architecture
-├── database/changes/                           # one SQL file per date; applied/ once live
+├── database/changes/                           # one SQL file per change; runs on app start
 ├── user-side/                                  # everyday screens
 │   └── work/
 └── admin-side/                                 # super admin and admin only
@@ -32,14 +32,13 @@ A new feature:
 
 1. Create `docs/user-side/<feature>/README.md` (or `admin-side/`).
 2. Add it to the index in `COMPREHENSIVE_APPLICATION_DOCUMENTATION.md`.
-3. Put any table changes in the dated file in `database/changes/`.
+3. Put any table changes in a new file in `database/changes/`.
 
 ## Database changes
 
 1. Write the SQL in `database/changes/YYYY-MM-DD-<module>-<short-desc>.sql` (copy `_TEMPLATE.sql`).
-2. Run it on the Dev database and test.
-3. Run it on Prod.
-4. Move the file into `database/changes/applied/`.
-5. From time to time, one person folds `applied/` into the `DATABASE_SCHEMA.sql` snapshot.
+2. Restart the app on Dev and test.
+3. Deploy: Prod runs it when it starts.
+4. Leave the file where it is: never edit, rename or move a file that has run.
 
 Full rules: [`database/changes/README.md`](database/changes/README.md).

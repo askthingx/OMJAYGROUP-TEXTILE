@@ -10,4 +10,5 @@ RUN npm run build && chown -R node:node .next
 
 ENV NODE_ENV=production
 USER node
-CMD ["node_modules/.bin/next", "start", "-p", "3001"]
+# Pending SQL files run before the server starts; if one fails, it does not start.
+CMD ["sh", "-c", "npm run migrate && (npm run seed || echo Seed failed, see the error above.) && exec node_modules/.bin/next start -p 3001"]

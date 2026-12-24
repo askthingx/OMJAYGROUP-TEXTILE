@@ -4,12 +4,12 @@ Route `/users` (header menu), super admin and admin only. There is no separate a
 
 | Role | Created by | Can do |
 |---|---|---|
-| Super admin (exactly one) | seeder | everything; reads and resets every password; restores deleted users |
+| Super admin (exactly one) | seeder | everything; resets every password; restores deleted users |
 | Base admin (`users.is_base_admin`) | the first admin the super admin adds (automatic) | admin rights; no other admin can edit or delete this account |
 | Admin | super admin or admin | every right; adds, edits, deletes admins and users and their rights |
 | User | super admin or admin | only the rights ticked for them |
 
-- Admins set the password of an account they create, but never see or reset passwords afterwards.
+- Admins set the password of an account they create, but never reset passwords afterwards. Nobody can read a password.
 - A password reset by the super admin signs the person out.
 - Only the base admin is offered a password change at first sign in (and after a reset); it can be
   skipped. Everyone else goes straight into the app.
