@@ -1,9 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Emblem } from './emblem';
 import { useT } from '@/components/ui/language-provider';
-import { draw, DURATION } from './loom';
+import { draw, DURATION } from './needle';
 
 const NAME = ['OM', 'JAY', 'CREATION'];
 
@@ -11,7 +10,6 @@ export function Splash() {
   const t = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<'playing' | 'leaving' | 'done'>('playing');
-
   const leave = useCallback(() => {
     setPhase((current) => (current === 'playing' ? 'leaving' : current));
   }, []);
@@ -21,20 +19,23 @@ export function Splash() {
     const ctx = element?.getContext('2d');
     if (!element || !ctx) return;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const paint = (time: number) => draw(ctx, window.innerWidth, window.innerHeight, time);
+    let finished = still;
     const resize = () => {
       const ratio = window.devicePixelRatio || 1;
       element.width = window.innerWidth * ratio;
       element.height = window.innerHeight * ratio;
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      if (still) draw(ctx, window.innerWidth, window.innerHeight, DURATION);
+      if (finished) paint(DURATION);
     };
     resize();
     window.addEventListener('resize', resize);
     let frame = 0;
     const started = performance.now();
     const tick = (now: number) => {
-      draw(ctx, window.innerWidth, window.innerHeight, now - started);
-      if (now - started < DURATION) frame = requestAnimationFrame(tick);
+      paint(now - started);
+      finished = now - started >= DURATION;
+      if (!finished) frame = requestAnimationFrame(tick);
     };
     if (!still) frame = requestAnimationFrame(tick);
     const timer = window.setTimeout(leave, still ? 1200 : DURATION);
@@ -56,8 +57,6 @@ export function Splash() {
       className={`fixed inset-0 z-50 cursor-pointer overflow-hidden tx-page text-foreground transition duration-700 motion-reduce:transition-none ${phase === 'leaving' ? 'pointer-events-none scale-110 opacity-0' : ''}`}
     >
       <canvas ref={canvas} aria-hidden className="absolute inset-0 size-full" />
-
-      <Emblem delay={1.9} className="absolute left-1/2 top-[calc(50%-min(150px,21vh)*1.44+min(150px,21vh))] size-36 -translate-x-1/2 -translate-y-1/2" />
 
       <div className="absolute inset-x-0 top-[calc(50%+min(150px,21vh)*0.95)] px-4 text-center">
         <p className="flex flex-wrap justify-center gap-x-4 text-3xl font-bold tracking-[0.18em] sm:text-5xl">

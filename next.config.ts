@@ -10,11 +10,13 @@ const securityHeaders = [
 
 // A forwarded port (VS Code, Cursor) keeps the public host name but says the request came from localhost.
 const dev = process.env.NODE_ENV === 'development';
+// `npm run dev` takes the next free port when 3000 is busy.
+const localHosts = Array.from({ length: 10 }, (_, i) => `localhost:${3000 + i}`);
 
 const config: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: ['**.devtunnels.ms'],
-  experimental: { serverActions: { allowedOrigins: dev ? ['localhost:3000'] : [] } },
+  experimental: { serverActions: { allowedOrigins: dev ? localHosts : [] } },
   turbopack: { root: __dirname },
   headers: async () => [{ source: '/:path*', headers: securityHeaders }],
 };

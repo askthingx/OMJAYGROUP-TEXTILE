@@ -12,7 +12,7 @@ Needs Node 22+ and PostgreSQL 15+.
 
 1. Create the database: `CREATE DATABASE om_jay_creation;`
 2. Run the files in `docs/database/changes/` in date order (pgAdmin Query Tool on `om_jay_creation`).
-3. Create `.env.local` with the variables listed in `CLAUDE.md`.
+3. Copy `.env.example` to `.env.local` and fill it in.
    `DATABASE_URL` looks like `postgres://postgres:<password>@localhost:5432/om_jay_creation`.
 4. Run:
 
