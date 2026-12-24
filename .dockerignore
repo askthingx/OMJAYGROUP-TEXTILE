@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+.claude
+.env*
+*.log
+*.pem
+coverage
+docs
