@@ -67,9 +67,6 @@ export function Splash() {
         <p className="mt-4 animate-rise text-xs uppercase tracking-[0.5em] text-muted-foreground [animation-delay:3.1s]">{t('tagline')}</p>
       </div>
 
-      <button type="button" onClick={leave} className="absolute bottom-6 right-6 h-9 rounded-full border border-border bg-card px-4 text-xs text-muted-foreground">
-        {t('skip')}
-      </button>
     </div>
   );
 }

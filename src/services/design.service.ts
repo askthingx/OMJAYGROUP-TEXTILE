@@ -6,8 +6,10 @@ import { challanItems, challans, designs } from '@/db/schema';
 import { ApiError, assertId, uniqueViolation } from '@/lib/api';
 import { dayEnd, dayStart } from '@/lib/dates';
 import type { PageParams } from '@/lib/pagination';
+import { matchKey } from '@/lib/image-folder';
 import { likeLiteral } from '@/lib/rules';
 import { audit } from './audit.service';
+import { knownFolder, uploadPrefix } from './image-folder.service';
 import { cleanCustom, insertNumbered } from './number.service';
 import { presignPut, signPhoto } from './r2.service';
 
@@ -62,7 +64,7 @@ export async function listDesigns(opts: PageParams & { from?: string; to?: strin
 /** Upload links under a fresh folder, so a replaced photo never serves a stale cached picture. */
 export async function createUploadUrls(contentType: string) {
   if (!contentType.startsWith('image/')) throw new ApiError('Invalid photo');
-  const folder = `designs/${randomUUID()}/`;
+  const folder = `${await uploadPrefix()}designs/${randomUUID()}/`;
   const photoKey = `${folder}photo.jpg`;
   const thumbKey = `${folder}thumb.jpg`;
   const [photoUploadUrl, thumbUploadUrl] = await Promise.all([presignPut(photoKey, contentType), presignPut(thumbKey, 'image/jpeg')]);
@@ -70,15 +72,20 @@ export async function createUploadUrls(contentType: string) {
 }
 
 const KEY_RE = /^(designs\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/)(photo|thumb)\.jpg$/i;
+/** The folder of a photo or thumbnail key, with its outlet folder in front if it has one. */
+const folderOf = (key: string) => {
+  const found = matchKey(key, KEY_RE);
+  return found && { outlet: found.folder, path: (found.folder ? `${found.folder}/` : '') + found.match[1] };
+};
 
 /** The keys must be what the upload step handed out, in a folder no other design uses. */
 async function cleanPhoto(input: DesignPhotoInput, exceptId?: string) {
   const photoKey = String(input.photoKey ?? '');
   const thumbKey = String(input.thumbKey ?? '');
-  const folder = KEY_RE.exec(photoKey)?.[1];
-  if (!folder || KEY_RE.exec(thumbKey)?.[1] !== folder) throw new ApiError('Invalid photo');
+  const folder = folderOf(photoKey);
+  if (!folder || folderOf(thumbKey)?.path !== folder.path || !(await knownFolder(folder.outlet))) throw new ApiError('Invalid photo');
   const [used] = await db.select({ id: designs.id }).from(designs)
-    .where(and(ilike(designs.photoKey, `${folder}%`), exceptId ? ne(designs.id, exceptId) : undefined)).limit(1);
+    .where(and(ilike(designs.photoKey, `${likeLiteral(folder.path)}%`), exceptId ? ne(designs.id, exceptId) : undefined)).limit(1);
   if (used) throw new ApiError('This photo is already used by another design');
   return { photoKey, thumbKey };
 }

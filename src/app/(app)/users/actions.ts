@@ -4,8 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getContext } from '@/lib/context';
+import * as imageFolderService from '@/services/image-folder.service';
 import * as userService from '@/services/user.service';
 import { invalid, type FormState } from '@/validators/common';
+import { imageFolderInput } from '@/validators/image-folder';
 import { userInput } from '@/validators/user';
 
 export async function saveUser(_state: FormState, data: FormData): Promise<FormState> {
@@ -32,6 +34,16 @@ export async function saveUser(_state: FormState, data: FormData): Promise<FormS
   // Your own name also shows in the header.
   revalidatePath(parsed.data.id === user.id ? '/' : '/users', 'layout');
   redirect('/users');
+}
+
+export async function saveImageFolder(_state: FormState, data: FormData): Promise<FormState> {
+  const { user } = await getContext();
+  if (user.role !== 'super_admin') return { error: 'denied' };
+  const parsed = imageFolderInput.safeParse(Object.fromEntries(data));
+  if (!parsed.success) return invalid(parsed.error);
+  await imageFolderService.saveImageFolder(user.id, parsed.data.outletId);
+  revalidatePath('/users');
+  return { ok: true };
 }
 
 export async function removeUser(data: FormData) {

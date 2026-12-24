@@ -34,4 +34,5 @@ Remark and pieces/rate edits are recorded in `audit_log`. Numbers look like
 ## Photos
 
 Design photos go to Cloudflare R2 (`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
-`R2_BUCKET`). The bucket's CORS rules must allow `PUT` and `GET` from the app's address.
+`R2_BUCKET`). The bucket's CORS rules must allow `PUT` and `GET` from the app's address. A new photo's key starts
+with the current outlet folder when the super admin has one set (`admin-side/users/README.md`, "Image folder").

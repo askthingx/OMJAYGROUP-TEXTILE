@@ -3,12 +3,14 @@ import { redirect } from 'next/navigation';
 import { Icon } from '@/components/ui/icons';
 import { PageHeader } from '@/components/ui/page-header';
 import { button, card, ghost } from '@/components/ui/styles';
+import { ImageFolderCard } from '@/components/users/image-folder-card';
 import { UserDialog } from '@/components/users/user-dialog';
 import { UserForm } from '@/components/users/user-form';
 import { UserList } from '@/components/users/user-list';
 import { rightsOver } from '@/lib/access-rules';
 import { getContext } from '@/lib/context';
 import { getT } from '@/lib/language';
+import { imageFolderSettings } from '@/services/image-folder.service';
 import { listDeletedUsers, listUsers, permissionsOf, viewablePassword } from '@/services/user.service';
 import { restoreUser } from './actions';
 
@@ -34,6 +36,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   }
 
   const deleted = user.role === 'super_admin' ? await listDeletedUsers() : [];
+  const folder = user.role === 'super_admin' ? await imageFolderSettings() : null;
 
   return (
     <>
@@ -49,6 +52,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       {restore === 'duplicate' && <p role="alert" className="font-medium text-destructive">{t('duplicate')}</p>}
 
       <UserList actor={{ id: user.id, role: user.role, isBaseAdmin: user.isBaseAdmin }} users={list} />
+
+      {folder && <ImageFolderCard {...folder} />}
 
       {deleted.length > 0 && (
         <details className={card}>
