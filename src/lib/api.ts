@@ -36,7 +36,7 @@ function sameOrigin(request: Request) {
   if (!URL.canParse(origin)) return false;
   const from = new URL(origin).host;
   // A forwarded port while developing, as in next.config.ts.
-  const forwarded = process.env.NODE_ENV === 'development' && from === 'localhost:3000' && Boolean(host?.endsWith('.devtunnels.ms'));
+  const forwarded = process.env.NODE_ENV === 'development' && from.startsWith('localhost:') && Boolean(host?.endsWith('.devtunnels.ms'));
   return from === host || forwarded;
 }
 
