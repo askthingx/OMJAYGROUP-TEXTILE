@@ -6,4 +6,5 @@ node_modules
 *.log
 *.pem
 coverage
-docs
+docs/*
+!docs/database

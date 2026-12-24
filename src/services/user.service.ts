@@ -1,7 +1,8 @@
 import 'server-only';
-import { and, asc, eq, isNotNull, isNull, ne, notInArray, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, ne, notInArray } from 'drizzle-orm';
 import { db, type Tx } from '@/db';
 import { userPermissions, users } from '@/db/schema';
+import { hashPassword } from '@/lib/password';
 import { rightsOver, type Account } from '@/lib/access-rules';
 import type { Permission } from '@/lib/permissions';
 import type { UserInput } from '@/validators/user';
@@ -16,10 +17,9 @@ const summary = {
   role: users.role, isBaseAdmin: users.isBaseAdmin, isActive: users.isActive, createdAt: users.createdAt,
 };
 
-/** Passwords are selected only for the super admin; nobody else's browser ever receives them. */
+/** The super admin's own account is shown only to the super admin. */
 export function listUsers(actor: Account) {
-  const password = actor.role === 'super_admin' ? users.password : sql<null>`null`;
-  return db.select({ ...summary, password }).from(users)
+  return db.select(summary).from(users)
     .where(and(isNull(users.deletedAt), actor.role === 'super_admin' ? undefined : ne(users.role, 'super_admin')))
     .orderBy(asc(users.name));
 }
@@ -79,10 +79,10 @@ export async function saveUser(actor: Account, input: UserInput): Promise<Result
     const base = becomesBase ? { isBaseAdmin: true } : {};
     let userId = target?.id;
     if (!userId) {
-      [{ userId }] = await tx.insert(users).values({ ...account, ...base, password: input.password! }).returning({ userId: users.id });
+      [{ userId }] = await tx.insert(users).values({ ...account, ...base, password: await hashPassword(input.password!) }).returning({ userId: users.id });
     } else {
       // A new password from the super admin makes the base admin choose their own at next sign in.
-      await tx.update(users).set({ ...account, ...base, ...(input.password ? { password: input.password, promptPasswordChange: true } : {}) }).where(eq(users.id, userId));
+      await tx.update(users).set({ ...account, ...base, ...(input.password ? { password: await hashPassword(input.password), promptPasswordChange: true } : {}) }).where(eq(users.id, userId));
       if (input.password || !isActive) await revokeUserSessions(userId, tx);
     }
     const permissions = role === 'user' ? input.permissions : [];

@@ -6,7 +6,7 @@ export const ASSIGNABLE_ROLES = ['user', 'admin'] as const;
 
 export type Account = { id: string; role: Role; isBaseAdmin: boolean };
 
-const NONE = { edit: false, remove: false, resetPassword: false, seePassword: false };
+const NONE = { edit: false, remove: false, resetPassword: false };
 
 /**
  * What `actor` may do to someone else's account. Your own account is changed on the
@@ -14,7 +14,7 @@ const NONE = { edit: false, remove: false, resetPassword: false, seePassword: fa
  */
 export function rightsOver(actor: Account, target: Account) {
   if (actor.id === target.id || actor.role === 'user') return NONE;
-  if (actor.role === 'super_admin') return { edit: true, remove: !target.isBaseAdmin, resetPassword: true, seePassword: true };
+  if (actor.role === 'super_admin') return { edit: true, remove: !target.isBaseAdmin, resetPassword: true };
   if (target.role === 'super_admin' || target.isBaseAdmin) return NONE;
-  return { edit: true, remove: true, resetPassword: false, seePassword: false };
+  return { edit: true, remove: true, resetPassword: false };
 }

@@ -34,7 +34,7 @@ export async function signInWithPassword(loginId: string, password: string): Pro
 
   const [user] = await db.select({ id: users.id, password: users.password, isActive: users.isActive })
     .from(users).where(and(isNull(users.deletedAt), or(eq(users.mobile, loginId), eq(sql`lower(${users.email})`, loginId)))).limit(1);
-  const matches = samePassword(password, user?.password ?? '');
+  const matches = await samePassword(password, user?.password);
   if (!user?.isActive || !matches) return 'badLogin';
 
   await db.update(loginAttempts).set({ failedCount: 0, lockedUntil: null }).where(eq(loginAttempts.key, keys[0]));

@@ -1,26 +1,24 @@
 # Database changes
 
-| File / folder | Job |
-|---|---|
-| `docs/database/changes/YYYY-MM-DD-<module>-<short-desc>.sql` | every change made on that date, **one file per date**. Run these |
-| `docs/database/changes/applied/` | files already run on the live database |
-| `docs/DATABASE_SCHEMA.sql` | snapshot of the live schema, created at the first consolidation |
+SQL files in this folder run **by themselves** when the app starts (`npm run dev`, `npm start`, Docker), in name
+order, each one once. The table `migration_history` records what ran (`scripts/migrate.ts`; `npm run migrate` runs it
+alone). A missing database is created first.
 
 ## Making a change
 
-1. Open today's file, or copy `_TEMPLATE.sql` to `YYYY-MM-DD-<module>-<short-desc>.sql`.
-Name it like `2026-12-22-core-schema.sql` or `2026-12-23-challan-add-due-date.sql`.
-2. Add your SQL at the bottom with a short comment. Keep it re-runnable.
-3. Run it on your own database and test. Update `src/db/schema.ts` to match.
-4. Run it on the live database, then move the file into `applied/`.
+1. Copy `_TEMPLATE.sql` to a **new** file, `YYYY-MM-DD-<module>-<short-desc>.sql`, for example
+   `2026-12-23-challan-add-due-date.sql`. A second change on the same day is a second file with a later name.
+2. Write the SQL and update `src/db/schema.ts` to match.
+3. Restart the app on your own database and test.
+4. Commit and deploy. The server runs the file when it starts.
 
-Never edit a file that is in `applied/`. There is no migrate or push command.
+## Rules
 
-## Fresh database
-
-Run the snapshot if it exists, then the files in `applied/` not yet folded into it, then the files
-in `changes/`, all in date order.
-
-## Consolidation
-
-At a release, one person folds the `applied/` files into `docs/DATABASE_SCHEMA.sql` and removes them.
+- **Never edit, rename or move a file that has run.** An edit is not applied again, and a new name runs it again.
+- A file runs inside one transaction: if any line fails, none of it is kept and the app does not start.
+  Fix the file and start again.
+- Do not use commands that cannot run in a transaction (`CREATE INDEX CONCURRENTLY`), and do not use a new enum value
+  in the same file that adds it.
+- A file that would delete data (`DROP TABLE` or column, `TRUNCATE`, `DELETE FROM`, `DROP ... CASCADE`) is not run
+  and the app does not start.
+- Take a backup of the live database before deploying a change.
