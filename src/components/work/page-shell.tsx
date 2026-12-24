@@ -1,6 +1,6 @@
 import { PAGE_COLUMN } from './ui-bits';
 
-/** The Users, Settings and My account screens: no app header or tabs, each has its own back button. */
+/** The Users and Settings screens: no app header or tabs, each has its own back button. */
 export function PageShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="tx-page flex min-h-screen flex-col overflow-x-clip bg-background">

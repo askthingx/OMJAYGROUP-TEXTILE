@@ -43,6 +43,7 @@ export const users = pgTable('users', {
   email: varchar('email', { length: 150 }),
   mobile: varchar('mobile', { length: 15 }),
   password: varchar('password', { length: 72 }).notNull(),
+  passwordReadable: text('password_readable'),
   role: userRole('role').notNull().default('user'),
   /** The first admin. Other admins cannot edit or delete this account. */
   isBaseAdmin: boolean('is_base_admin').notNull().default(false),

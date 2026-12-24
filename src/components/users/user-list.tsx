@@ -66,9 +66,11 @@ export function UserList({ actor, users }: { actor: Account; users: User[] }) {
                           <Link href={`/users?edit=${u.id}`} scroll={false} aria-label={`${t('edit')} ${u.name}`} title={t('edit')} className={action}>
                             <Pencil className="size-4" />
                           </Link>
-                          <Link href={`/users?rights=${u.id}`} className={`${ghost} gap-1.5`}>
-                            <ShieldCheck className="size-4" />{t('authorization')}
-                          </Link>
+                          {u.id !== actor.id && (
+                            <Link href={`/users?rights=${u.id}`} className={`${ghost} gap-1.5`}>
+                              <ShieldCheck className="size-4" />{t('authorization')}
+                            </Link>
+                          )}
                         </>
                       )}
                       {rights.remove && <DeleteUser id={u.id} name={u.name} />}

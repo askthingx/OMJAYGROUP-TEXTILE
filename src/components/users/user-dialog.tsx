@@ -17,17 +17,23 @@ import type { Permission } from '@/lib/permissions';
 import { useUnsavedGuard } from './use-unsaved-guard';
 
 /** Add or edit a person's details. Rights are on the Authorization screen; the ones held are sent back unchanged. */
-export function UserDialog({ editing, canResetPassword, granted }: {
+export function UserDialog({ editing, canResetPassword, currentPassword, own, granted }: {
   editing?: { id: string; name: string; email: string | null; mobile: string | null; role: Role; isBaseAdmin: boolean; isActive: boolean };
   canResetPassword: boolean;
+  /** Filled in behind the dots; null when not known. */
+  currentPassword?: string | null;
+  /** Your own account: role and status stay. */
+  own?: boolean;
   granted: Permission[];
 }) {
   const t = useT();
   const router = useRouter();
   const guard = useUnsavedGuard();
   const [active, setActive] = useState(editing?.isActive ?? true);
-  // The base admin stays an active admin, so those two cannot be changed.
-  const locked = Boolean(editing && (editing.isBaseAdmin || editing.role === 'super_admin'));
+  // The base admin stays an active admin, and nobody changes their own role or status.
+  const locked = Boolean(editing && (own || editing.isBaseAdmin || editing.role === 'super_admin'));
+  // The super admin's details are fixed.
+  const fixed = editing?.role === 'super_admin';
   return (
     <Dialog open onOpenChange={(open) => { if (!open) guard.leave(() => router.push('/users', { scroll: false })); }}>
       <DialogContent>
@@ -40,11 +46,21 @@ export function UserDialog({ editing, canResetPassword, granted }: {
             <>
               <input ref={guard.field} type="hidden" name="id" value={editing?.id ?? ''} />
               {granted.map((permission) => <input key={permission} type="hidden" name="permissions" value={permission} />)}
-              <Field label={t('name')} name="name" defaultValue={editing?.name} required maxLength={100} />
-              <Field label={t('email')} name="email" type="email" defaultValue={editing?.email ?? ''} required maxLength={150} />
-              <Field label={t('mobile')} name="mobile" defaultValue={editing?.mobile ?? ''} inputMode="numeric" required maxLength={10} />
+              {fixed ? (
+                <>
+                  <Field label={t('name')} value={editing.name} disabled />
+                  <Field label={t('email')} value={editing.email ?? ''} disabled />
+                  <Field label={t('mobile')} value={editing.mobile ?? ''} disabled />
+                </>
+              ) : (
+                <>
+                  <Field label={t('name')} name="name" defaultValue={editing?.name} required maxLength={100} />
+                  <Field label={t('email')} name="email" type="email" defaultValue={editing?.email ?? ''} required maxLength={150} />
+                  <Field label={t('mobile')} name="mobile" defaultValue={editing?.mobile ?? ''} inputMode="numeric" required maxLength={10} />
+                </>
+              )}
               {canResetPassword && (
-                <PasswordField label={t(editing ? 'passwordKeep' : 'passwordNew')} name="password" autoComplete="new-password" required={!editing} />
+                <PasswordField label={t(!editing ? 'passwordNew' : currentPassword ? 'password' : 'passwordKeep')} name="password" autoComplete="new-password" required={!editing} defaultValue={currentPassword ?? ''} hint={currentPassword === null ? t('passwordUnknown') : undefined} />
               )}
               <input type="hidden" name="isActive" value={String(locked || active)} />
               {!locked && (

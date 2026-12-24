@@ -8,6 +8,7 @@ import { invalid, type FormState } from '@/validators/common';
 
 export async function choosePassword(_state: FormState, data: FormData): Promise<FormState> {
   const { user } = await getContext();
+  if (user.role === 'user') redirect('/');
   const parsed = firstPasswordInput.safeParse(Object.fromEntries(data));
   if (!parsed.success) return invalid(parsed.error);
   const result = await accountService.changeFirstPassword(user.id, parsed.data.currentPassword, parsed.data.newPassword);

@@ -9,7 +9,7 @@ import { UserList } from '@/components/users/user-list';
 import { rightsOver } from '@/lib/access-rules';
 import { getContext } from '@/lib/context';
 import { getT } from '@/lib/language';
-import { listDeletedUsers, listUsers, permissionsOf } from '@/services/user.service';
+import { listDeletedUsers, listUsers, permissionsOf, viewablePassword } from '@/services/user.service';
 import { restoreUser } from './actions';
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ edit?: string; rights?: string; restore?: string }> }) {
@@ -21,13 +21,14 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const { edit, rights, restore } = await searchParams;
   const editable = (id?: string) => list.find((u) => u.id === id && rightsOver(user, u).edit);
   const editing = editable(edit);
-  const authorizing = editable(rights);
+  // Nobody edits their own rights.
+  const authorizing = editable(rights === user.id ? undefined : rights);
 
   if (authorizing) {
     return (
       <>
         <PageHeader title={`${t('authorization')}: ${authorizing.name}`} back="/users" />
-        <UserForm editing={authorizing} canResetPassword={rightsOver(user, authorizing).resetPassword} granted={await permissionsOf(authorizing.id)} />
+        <UserForm editing={authorizing} canResetPassword={rightsOver(user, authorizing).resetPassword} currentPassword={await viewablePassword(user, authorizing)} granted={await permissionsOf(authorizing.id)} />
       </>
     );
   }
@@ -71,6 +72,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           key={editing?.id ?? 'new'}
           editing={editing}
           canResetPassword={!editing || rightsOver(user, editing).resetPassword}
+          own={editing?.id === user.id}
+          currentPassword={editing ? await viewablePassword(user, editing) : undefined}
           granted={editing ? await permissionsOf(editing.id) : []}
         />
       )}
