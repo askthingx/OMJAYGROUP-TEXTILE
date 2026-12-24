@@ -26,7 +26,6 @@ const TEXT = {
   menu: ['Menu', 'મેનૂ', 'मेनू'],
   usersRights: ['Users and rights', 'વપરાશકર્તા અને અધિકાર', 'उपयोगकर्ता और अधिकार'],
   settings: ['Settings', 'સેટિંગ્સ', 'सेटिंग्स'],
-  myAccount: ['My account', 'મારું ખાતું', 'मेरा खाता'],
   language: ['Language', 'ભાષા', 'भाषा'],
   signOut: ['Sign out', 'લૉગ આઉટ', 'लॉग आउट'],
   lightTheme: ['Use light theme', 'લાઇટ થીમ', 'लाइट थीम'],
@@ -54,6 +53,7 @@ const TEXT = {
   passwordNew: ['Password (8 or more)', 'પાસવર્ડ (8 કે વધુ)', 'पासवर्ड (8 या अधिक)'],
   passwordKeep: ['New password (empty = keep)', 'નવો પાસવર્ડ (ખાલી = એ જ)', 'नया पासवर्ड (खाली = वही)'],
   currentPassword: ['Current password', 'હાલનો પાસવર્ડ', 'मौजूदा पासवर्ड'],
+  passwordUnknown: ['Shows after this user signs in once, or set a new password', 'આ વપરાશકર્તા એક વાર સાઇન ઇન કરે પછી દેખાશે, અથવા નવો પાસવર્ડ બનાવો', 'यह उपयोगकर्ता एक बार साइन इन करे तब दिखेगा, या नया पासवर्ड बनाएँ'],
   showPassword: ['Show password', 'પાસવર્ડ બતાવો', 'पासवर्ड दिखाएँ'],
   hidePassword: ['Hide password', 'પાસવર્ડ છુપાવો', 'पासवर्ड छिपाएँ'],
   role: ['Role', 'ભૂમિકા', 'भूमिका'],
@@ -116,7 +116,6 @@ const TEXT = {
   overdueDays: ['Challan turns red after (days)', 'ચલણ કેટલા દિવસે લાલ થાય', 'चालान कितने दिन में लाल हो'],
   valueAddDays: ['Value Add alert after (days)', 'વેલ્યુ એડ ચેતવણી (દિવસ)', 'वैल्यू ऐड चेतावनी (दिन)'],
   jobDueDays: ['Job work due after (days)', 'જોબ વર્ક મુદત (દિવસ)', 'जॉब वर्क अवधि (दिन)'],
-  accountSubtitle: ['Enter your current password to save.', 'સાચવવા હાલનો પાસવર્ડ લખો.', 'सहेजने के लिए मौजूदा पासवर्ड लिखें।'],
   // permission grid
   rawReceiveCheck: ['Raw Receive & Check', 'રો રિસીવ અને ચેક', 'रॉ रिसीव और चेक'],
   doStep: ['Do step', 'સ્ટેપ કરો', 'स्टेप करें'],

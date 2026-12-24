@@ -1,8 +1,9 @@
 import 'server-only';
-import { and, asc, eq, isNotNull, isNull, ne, notInArray } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, ne, notInArray } from 'drizzle-orm';
 import { db, type Tx } from '@/db';
 import { userPermissions, users } from '@/db/schema';
-import { hashPassword } from '@/lib/password';
+import { hashPassword, samePassword } from '@/lib/password';
+import { openPassword, passwordViewOn, sealPassword } from '@/lib/password-view';
 import { rightsOver, type Account } from '@/lib/access-rules';
 import type { Permission } from '@/lib/permissions';
 import type { UserInput } from '@/validators/user';
@@ -21,7 +22,7 @@ const summary = {
 export function listUsers(actor: Account) {
   return db.select(summary).from(users)
     .where(and(isNull(users.deletedAt), actor.role === 'super_admin' ? undefined : ne(users.role, 'super_admin')))
-    .orderBy(asc(users.name));
+    .orderBy(desc(eq(users.id, actor.id)), desc(eq(users.role, 'super_admin')), asc(users.name));
 }
 
 export const listDeletedUsers = () => db.select(summary).from(users).where(isNotNull(users.deletedAt)).orderBy(asc(users.name));
@@ -55,6 +56,37 @@ async function unlessDuplicate(work: () => Promise<unknown>): Promise<Result> {
   }
 }
 
+/** For the edit form, only to someone who may reset it: null when not known, undefined when nothing is to be shown. */
+export async function viewablePassword(actor: Account, target: Account) {
+  if (!passwordViewOn() || !rightsOver(actor, target).resetPassword) return undefined;
+  const [row] = await db.select({ password: users.password, passwordReadable: users.passwordReadable }).from(users).where(eq(users.id, target.id));
+  const readable = openPassword(row?.passwordReadable);
+  // Never one that no longer signs in.
+  return readable && (await samePassword(readable, row.password)) ? readable : null;
+}
+
+/** A new password as it is stored: the hash to sign in with, and the copy that can be seen. */
+const stored = async (password: string) => ({ password: await hashPassword(password), passwordReadable: sealPassword(password) });
+
+/** Whether the form only sent back the password that is already set. */
+async function unchanged(userId: string, password: string) {
+  const [row] = await db.select({ password: users.password }).from(users).where(eq(users.id, userId));
+  return samePassword(password, row?.password);
+}
+
+/** The super admin changes only their own password: name, email and mobile are fixed. */
+export async function saveOwnPassword(actor: Account, password: string | null): Promise<Result> {
+  if (actor.role !== 'super_admin') return 'denied';
+  if (!password) return 'ok';
+  const same = await unchanged(actor.id, password);
+  await db.transaction(async (tx) => {
+    await tx.update(users).set(same ? { passwordReadable: sealPassword(password) } : { ...(await stored(password)), promptPasswordChange: false }).where(eq(users.id, actor.id));
+    if (!same) await revokeUserSessions(actor.id, tx, true);
+    await audit({ userId: actor.id, action: 'update', entity: 'users', entityId: actor.id, after: { passwordChanged: !same } }, tx);
+  });
+  return 'ok';
+}
+
 export async function saveUser(actor: Account, input: UserInput): Promise<Result> {
   if (actor.role === 'user') return 'denied';
   const target = input.id ? await findLive(input.id) : null;
@@ -63,11 +95,17 @@ export async function saveUser(actor: Account, input: UserInput): Promise<Result
   const rights = target ? rightsOver(actor, target) : null;
   if (rights && !rights.edit) return 'denied';
   if (rights && input.password && !rights.resetPassword) return 'denied';
+  const own = target?.id === actor.id;
+  // The super admin's details are fixed: see saveOwnPassword.
+  if (own && actor.role === 'super_admin') return 'denied';
   if (!target && !input.password) return 'passwordRequired';
   if (!target && !input.role) return 'denied';
 
-  // The super admin keeps their role; the base admin stays an active admin.
-  const locked = target && (target.role === 'super_admin' || target.isBaseAdmin);
+  // The form comes back with the password filled in: the same one changes nothing and signs nobody out.
+  const same = Boolean(target && input.password && (await unchanged(target.id, input.password)));
+  const newPassword = same ? null : input.password;
+  // Nobody changes their own role or status; the super admin keeps their role and the base admin stays an active admin.
+  const locked = target && (own || target.role === 'super_admin' || target.isBaseAdmin);
   const role = locked ? target.role : (input.role ?? target?.role ?? 'user');
   const isActive = locked ? true : input.isActive;
   const account = { name: input.name, email: input.email, mobile: input.mobile, role, isActive };
@@ -79,17 +117,17 @@ export async function saveUser(actor: Account, input: UserInput): Promise<Result
     const base = becomesBase ? { isBaseAdmin: true } : {};
     let userId = target?.id;
     if (!userId) {
-      [{ userId }] = await tx.insert(users).values({ ...account, ...base, password: await hashPassword(input.password!) }).returning({ userId: users.id });
+      [{ userId }] = await tx.insert(users).values({ ...account, ...base, ...(await stored(input.password!)) }).returning({ userId: users.id });
     } else {
       // A new password from the super admin makes the base admin choose their own at next sign in.
-      await tx.update(users).set({ ...account, ...base, ...(input.password ? { password: await hashPassword(input.password), promptPasswordChange: true } : {}) }).where(eq(users.id, userId));
-      if (input.password || !isActive) await revokeUserSessions(userId, tx);
+      await tx.update(users).set({ ...account, ...base, ...(newPassword ? { ...(await stored(newPassword)), promptPasswordChange: !own } : same ? { passwordReadable: sealPassword(input.password!) } : {}) }).where(eq(users.id, userId));
+      if (newPassword || !isActive) await revokeUserSessions(userId, tx, own);
     }
     const permissions = role === 'user' ? input.permissions : [];
-    await setPermissions(userId, permissions, actor.id, tx);
+    if (!own) await setPermissions(userId, permissions, actor.id, tx);
     await audit({
       userId: actor.id, action: target ? 'update' : 'create', entity: 'users', entityId: userId,
-      before: target, after: { ...account, ...base, permissions, passwordChanged: Boolean(input.password) },
+      before: target, after: { ...account, ...base, permissions, passwordChanged: Boolean(newPassword) },
     }, tx);
   }));
 }

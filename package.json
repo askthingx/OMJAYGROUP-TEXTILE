@@ -9,7 +9,7 @@
     "predev": "npm run migrate && (npm run seed || echo Seed failed, see the error above.)",
     "prestart": "npm run migrate && (npm run seed || echo Seed failed, see the error above.)",
     "migrate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate.ts",
-    "dev": "next dev",
+    "dev": "node scripts/dev.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

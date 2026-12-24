@@ -1246,9 +1246,12 @@ export async function lastRun(client: PoolClient): Promise<Run | null> {
   return (rows[0]?.after as Run | undefined) ?? null;
 }
 
+/** A users row prints without password_readable (the last column), which signing in fills: not a change, and runs saved before the column still match. */
+const printed = (table: string) => (table === 'users' ? `left(json_populate_record(t, '{"password_readable": null}')::text, -2) || ')'` : 't::text');
+
 /** The content of the given rows now, key -> fingerprint. Timestamps print the same because the session is UTC, ISO. */
 export async function printsOf(client: PoolClient, table: NewTable, keys: string[]) {
-  const { rows } = await client.query(`SELECT ${keySql(table, 't')} AS key, md5(t::text) AS print FROM ${table} t WHERE ${keySql(table, 't')} IN ${IN_LIST}`, [JSON.stringify(keys)]);
+  const { rows } = await client.query(`SELECT ${keySql(table, 't')} AS key, md5(${printed(table)}) AS print FROM ${table} t WHERE ${keySql(table, 't')} IN ${IN_LIST}`, [JSON.stringify(keys)]);
   return new Map(rows.map((r) => [r.key as string, r.print as string]));
 }
 

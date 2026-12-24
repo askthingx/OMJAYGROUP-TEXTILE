@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { closeDb, db } from '../src/db';
 import { settings, users } from '../src/db/schema';
 import { hashPassword } from '../src/lib/password';
+import { sealPassword } from '../src/lib/password-view';
 import { loginMobile, name, optional, password } from '../src/validators/common';
 
 const email = z.string().trim().toLowerCase().pipe(z.email());
@@ -49,7 +50,7 @@ async function main() {
     } else if (!mobile || mobileTaken) {
       console.warn('Super admin not added: set SUPER_ADMIN_MOBILE to an unused 10 digit number.');
     } else {
-      await tx.insert(users).values({ name: env.SUPER_ADMIN_NAME, email: env.SUPER_ADMIN_EMAIL, mobile, password: await hashPassword(env.SUPER_ADMIN_PASSWORD), role: 'super_admin', promptPasswordChange: false });
+      await tx.insert(users).values({ name: env.SUPER_ADMIN_NAME, email: env.SUPER_ADMIN_EMAIL, mobile, password: await hashPassword(env.SUPER_ADMIN_PASSWORD), passwordReadable: sealPassword(env.SUPER_ADMIN_PASSWORD), role: 'super_admin', promptPasswordChange: false });
       console.log('Super admin created.');
     }
     await tx.insert(settings).values({ companyName: 'Om Jay Creation' }).onConflictDoNothing();

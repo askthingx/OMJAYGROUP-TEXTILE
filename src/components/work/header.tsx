@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { Languages, Moon, Power, Settings, Sun, Type, UserCog, UserRound, Users } from 'lucide-react';
+import { Languages, Moon, Power, Settings, Sun, Type, UserRound, Users } from 'lucide-react';
 import { signOut } from '@/app/preferences';
 import { useT } from '@/components/ui/language-provider';
 import { cn } from '@/lib/utils';
@@ -15,7 +15,7 @@ import { DASH_DATES_PREFIX, useApp } from './provider';
  * The app header, in the warm look:
  *   - LEFT: the round brand avatar with the company name and a "who · when" subtitle.
  *   - RIGHT: the page's own actions, then the person's PROFILE button. It opens one menu: who you are,
- *     appearance, language, text size, users and settings (admins), my account and sign out.
+ *     appearance, language, text size, users and settings (admins), and sign out.
  */
 export function AppHeader({ title, subtitle, avatarText, accent, actions, menu, subBar }: {
   title: string;
@@ -38,7 +38,6 @@ export function AppHeader({ title, subtitle, avatarText, accent, actions, menu, 
   };
   const links = [
     ...(isAdmin ? [{ href: '/users', Icon: Users, label: menuText('usersRights') }, { href: '/settings', Icon: Settings, label: menuText('settings') }] : []),
-    { href: '/account', Icon: UserCog, label: menuText('myAccount') },
   ];
 
   // Publish the sticky header's live height so tables can pin their column row just beneath it.
@@ -135,7 +134,7 @@ export function AppHeader({ title, subtitle, avatarText, accent, actions, menu, 
                   <Link href={href}><Icon className="mr-2 h-4 w-4" /> {label}</Link>
                 </DropdownMenuItem>
               ))}
-              <DropdownMenuSeparator />
+              {links.length > 0 && <DropdownMenuSeparator />}
               <DropdownMenuItem onClick={logout}>
                 <Power className="mr-2 h-4 w-4 text-muted-foreground" strokeWidth={2} /> {t('logout')}
               </DropdownMenuItem>
