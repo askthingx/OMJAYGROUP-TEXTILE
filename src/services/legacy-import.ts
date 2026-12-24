@@ -1475,7 +1475,7 @@ async function inTransaction(work: (client: PoolClient) => Promise<boolean>) {
     if (!lock.ok) throw new ApiError('An import is already running', 409);
     if ((await client.query(MARK)).rowCount) throw new ApiError('The import has been marked as done', 409);
     // Others may read while this runs, but nobody may write until it ends.
-    await client.query(`LOCK TABLE ${[...TABLES.filter((t) => t !== 'audit_log'), 'settings'].join(', ')} IN SHARE ROW EXCLUSIVE MODE`);
+    await client.query(`LOCK TABLE ${[...TABLES.filter((t) => t !== 'audit_log'), 'settings', 'old_outlets'].join(', ')} IN SHARE ROW EXCLUSIVE MODE`);
     if (!(await work(client))) return;
     committing = true;
     await client.query('COMMIT');
@@ -1511,6 +1511,22 @@ export async function markDone(userId: string) {
     return true;
   });
   return { success: true };
+}
+
+/**
+ * Remembers the ticked outlets for the image folder of new uploads; the first ticked one becomes current, unless the
+ * super admin has set the folder, which then stays. Rows are never removed: stored files may sit under their ids.
+ */
+async function recordOutlets(client: PoolClient, outlets: LegacyOutlet[], ticked: string[]) {
+  const { rowCount } = await client.query("SELECT 1 FROM audit_log WHERE entity = 'old_outlets' LIMIT 1");
+  const edited = Boolean(rowCount);
+  await client.query('UPDATE old_outlets SET imported_at = NULL, is_current = is_current AND $1::boolean, updated_at = now() WHERE imported_at IS NOT NULL', [edited]);
+  const chosen = ticked.flatMap((id) => outlets.filter((o) => o.id === id));
+  await client.query(
+    `INSERT INTO old_outlets (outlet_id, name, imported_at) SELECT id, name, now() FROM json_to_recordset($1::json) AS x(id text, name text)
+     ON CONFLICT (outlet_id) DO UPDATE SET name = excluded.name, imported_at = now(), updated_at = now()`,
+    [JSON.stringify(chosen.map(({ id, name }) => ({ id, name })))]);
+  if (!edited) await client.query('UPDATE old_outlets SET is_current = true WHERE outlet_id = $1', [chosen[0].id]);
 }
 
 /**
@@ -1590,6 +1606,7 @@ export async function runImport(importerId: string, outletIds: string[], commit:
     report.fingerprint = stable(source);
     if (!commit) return false;
 
+    await recordOutlets(client, source.outlets, outletIds);
     const run: Run = { outletIds: source.outletIds, at: new Date().toISOString(), rows: {}, jobs: { start: jobStart, end: Math.max(sequenceNow, plan.next.job) } };
     for (const table of TABLES) if (added[table]!.length) run.rows[table] = [...(await printsOf(client, table, added[table]!))];
     await client.query("INSERT INTO audit_log (user_id, action, entity, after) VALUES ($1, 'legacy_import_run', 'legacy_import', $2::jsonb)", [importerId, JSON.stringify(run)]);
