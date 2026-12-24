@@ -36,11 +36,11 @@ function shine(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h
   ctx.restore();
 }
 
-// M and T as strokes inside a 2.3 x 1 box.
+// O and J as strokes inside a 2.3 x 1 box.
 const LETTERS = [
-  [[0, 1], [0, 0], [0.5, 0.62], [1, 0], [1, 1]],
-  [[1.3, 0], [2.3, 0]],
-  [[1.8, 0], [1.8, 1]],
+  Array.from({ length: 33 }, (_, i) => [0.5 - 0.5 * Math.sin((i * Math.PI) / 16), 0.5 - 0.5 * Math.cos((i * Math.PI) / 16)]),
+  [[1.35, 0], [2.25, 0]],
+  [[1.95, 0], [1.95, 0.72], [1.9, 0.89], [1.77, 0.98], [1.62, 1], [1.47, 0.95], [1.38, 0.84], [1.35, 0.72]],
 ];
 
 export function draw(ctx: CanvasRenderingContext2D, width: number, height: number, time: number) {
