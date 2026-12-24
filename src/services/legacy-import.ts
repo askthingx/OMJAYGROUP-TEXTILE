@@ -123,6 +123,8 @@ export interface Source {
   orgAdmins: string[];
   /** Sums worked out by the old database itself, compared again after writing. */
   totals: Totals;
+  /** Old data this app has no place for: not imported, only listed. */
+  skipped: string[];
   problems: string[];
 }
 
@@ -158,7 +160,7 @@ async function read(client: Client, wanted: string[]): Promise<Source> {
   const query = async (text: string, values: unknown[] = []) => (await client.query(text, values)).rows as Row[];
   const problems: string[] = [];
   const out: Source = {
-    outlets: [], outletIds: [], tables: emptyTables(), users: [], moduleUsers: [], orgAdmins: [], problems,
+    outlets: [], outletIds: [], tables: emptyTables(), users: [], moduleUsers: [], orgAdmins: [], problems, skipped: [],
     totals: { challanPieces: '0', challanAmount: '0', refinishPieces: '0', deletedChallans: '0', deletedRefinishes: '0' },
   };
 
@@ -191,16 +193,16 @@ async function read(client: Client, wanted: string[]): Promise<Source> {
     throw new SourceError(`Row level security would hide rows of: ${filtered.join(', ')}. Use a login with BYPASSRLS (or the table owner).`);
   }
 
-  // Tables and columns this import does not know about must be empty, or it would silently leave data behind.
+  // Only what this app's database has a place for is imported; anything else is left out and listed.
   for (const table of all.filter((t) => !PLATFORM.includes(t))) {
     if (!(table in OLD_COLUMNS)) {
       const [{ n }] = await query(`SELECT count(*) AS n FROM public."${table}"`);
-      if (n !== '0') problems.push(`The old database has a table this import does not know: ${table} (${n} rows).`);
+      if (n !== '0') out.skipped.push(`Not imported, this app has no place for it: table ${table} (${n} rows).`);
       continue;
     }
     for (const column of [...columns.get(table)!].filter((c) => !columnsOf(table as Table).includes(c) && !LEFTOVER_COLUMNS.includes(`${table}.${c}`))) {
       const [{ n }] = await query(`SELECT count("${column.replaceAll('"', '""')}") AS n FROM public."${table}"`);
-      if (n !== '0') problems.push(`The old database has a column this import does not know: ${table}.${column} (${n} values).`);
+      if (n !== '0') out.skipped.push(`Not imported, this app has no place for it: ${table}.${column} (${n} values).`);
     }
   }
 
@@ -357,7 +359,7 @@ export function buildPlan(source: Source, target: Target): Plan {
   const rows = Object.fromEntries(TABLES.map((t) => [t, [] as NewRow[]])) as Plan['rows'];
   const problems = [...source.problems];
   const adjustments: string[] = [];
-  const notices: string[] = [];
+  const notices: string[] = [...source.skipped];
   const newUsers: Plan['newUsers'] = [];
   const itemSteps: Plan['itemSteps'] = [];
   const standIns: string[] = [];
