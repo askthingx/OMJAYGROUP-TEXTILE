@@ -40,6 +40,20 @@ function sameOrigin(request: Request) {
   return from === host || forwarded;
 }
 
+/** For the one-time data import only, which the login screen offers: no sign-in, but still refused from other sites. */
+export function openRoute(handler: (request: Request) => Promise<unknown>) {
+  return async (request: Request) => {
+    try {
+      if (request.method !== 'GET' && !sameOrigin(request)) return Response.json({ error: 'Access denied' }, { status: 403 });
+      return Response.json((await handler(request)) ?? { success: true }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch (error) {
+      if (error instanceof ApiError) return Response.json({ error: error.message }, { status: error.status });
+      console.error(error);
+      return Response.json({ error: 'Failed' }, { status: 500 });
+    }
+  };
+}
+
 type Call = { request: Request; access: Access; id: string; query: URLSearchParams; body: () => Promise<Record<string, unknown>> };
 
 export function route(gate: (access: Access) => boolean, handler: (call: Call) => Promise<unknown>, status = 200) {

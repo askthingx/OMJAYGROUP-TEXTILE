@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Pencil, Search, ShieldCheck } from 'lucide-react';
-import { Icon } from '@/components/ui/icons';
 import { useT } from '@/components/ui/language-provider';
 import { ghost, input } from '@/components/ui/styles';
 import { rightsOver, ROLE_KEYS, type Account } from '@/lib/access-rules';
@@ -51,14 +50,6 @@ export function UserList({ actor, users }: { actor: Account; users: User[] }) {
                   <td>
                     <p className="font-semibold">{u.name}{u.id === actor.id && <span className="ml-1 text-xs font-normal text-muted-foreground">({t('you')})</span>}</p>
                     <p className="text-xs text-muted-foreground">{u.email}</p>
-                    {rights.seePassword && (
-                      <details className="text-xs">
-                        <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-muted-foreground hover:text-foreground">
-                          <Icon name="eye" className="size-3.5" />{t('password')}
-                        </summary>
-                        <code className="ml-2 select-all rounded bg-muted px-2 py-0.5">{u.password}</code>
-                      </details>
-                    )}
                   </td>
                   <td className="tabular-nums">{u.mobile ?? '—'}</td>
                   <td><span className={cn(pill, 'border border-border uppercase')}>{t(ROLE_KEYS[u.role])}{u.isBaseAdmin && ` · ${t('base')}`}</span></td>

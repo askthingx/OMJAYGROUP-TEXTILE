@@ -15,7 +15,7 @@ npm run check:malicious  # Scan for injected or obfuscated code (build runs it)
 npm run seed         # Super admin (needs env vars)
 ```
 
-Never run a migrate or push command. Schema is applied by hand by a developer (see Database).
+Never run a push command. SQL files in `docs/database/changes/` run by themselves when the app starts; every change is a new file (see Database).
 
 ## Environment Variables
 

@@ -27,9 +27,9 @@ Follow the root `README.md`.
 
 ### 4.1 Database
 
-- Schema changes are SQL in `docs/database/changes/YYYY-MM-DD-<module>-<short-desc>.sql`, one file per date.
-- A file in `changes/` is **pending**. After it runs on Prod, move it to `changes/applied/`.
-- Never run a migrate or push command. A developer runs the SQL by hand.
+- Schema changes are SQL in `docs/database/changes/YYYY-MM-DD-<module>-<short-desc>.sql`, one new file per change.
+- Every file in `changes/` runs once per database, when the app starts. Never edit or move one that has run.
+- Never run a push command. Add a new SQL file in `docs/database/changes/`; it runs when the app starts.
 
 ### 4.2 Git is done by humans
 
@@ -51,7 +51,7 @@ Update the feature `README.md`, and the comprehensive document if the index chan
 
 - Only the server connects to the database.
 - Every action checks the session and rights on the server; hiding a button is not a check.
-- Never send a password to the browser except to the super admin.
+- Never send a password or its hash to the browser. Store it only through `hashPassword`.
 - Never write a password into the audit log.
 
 ## 5. Architecture

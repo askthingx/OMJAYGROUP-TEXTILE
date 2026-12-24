@@ -6,14 +6,16 @@
     "node": ">=22"
   },
   "scripts": {
-    "predev": "npm run seed || echo Seed failed, see the error above.",
+    "predev": "npm run migrate && (npm run seed || echo Seed failed, see the error above.)",
+    "prestart": "npm run migrate && (npm run seed || echo Seed failed, see the error above.)",
+    "migrate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
-    "seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/seed.ts",
     "check:malicious": "node scripts/check-malicious-code.mjs",
     "prebuild": "npm run check:malicious"
   },
@@ -28,6 +30,7 @@
     "@radix-ui/react-select": "^2.5.1",
     "@radix-ui/react-slot": "^1.5.4",
     "@radix-ui/react-switch": "^1.4.6",
+    "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
