@@ -7,7 +7,8 @@ import { loginMobile, name, optional, password } from '../src/validators/common'
 const email = z.string().trim().toLowerCase().pipe(z.email());
 const input = z.object({
   SUPER_ADMIN_NAME: name,
-  SUPER_ADMIN_EMAIL: email,
+  // The server may set another; without one, this is the super admin's sign-in.
+  SUPER_ADMIN_EMAIL: z.preprocess((value) => value || 'admin@thing.com', email),
   // Needed for a new account; an older one without a number gets it filled in.
   SUPER_ADMIN_MOBILE: optional(loginMobile),
   SUPER_ADMIN_PASSWORD: password,
