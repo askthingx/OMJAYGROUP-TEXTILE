@@ -21,6 +21,14 @@ function destructive(sql: string) {
     || (/\bALTER\s+TABLE\b/i.test(s) && /\bDROP\s+(?!CONSTRAINT\b|DEFAULT\b|NOT\b|IDENTITY\b|EXPRESSION\b)/i.test(s)));
 }
 
+/**
+ * The one deletion the owner asked to run by itself: the table of the removed outlet folder feature. Both the file
+ * name and its whole content must match, so no other statement, and no other file, gets through.
+ */
+const APPROVED = { file: '2026-12-25-settings-drop-old-outlets.sql', sql: 'DROP TABLE IF EXISTS old_outlets' };
+const approved = (file: string, sql: string) =>
+  file === APPROVED.file && sql.replace(/--[^\n]*/g, ' ').replace(/;/g, ' ').replace(/\s+/g, ' ').trim() === APPROVED.sql;
+
 /** Connects, first creating the database when the server does not have it yet. */
 async function connect(connectionString: string) {
   const client = new Client({ connectionString });
@@ -69,7 +77,7 @@ async function main() {
         if (done.get(file) !== checksum) console.warn(`${file} was edited after it ran; the edit is NOT applied. Put new changes in a new file.`);
         continue;
       }
-      const harmful = destructive(sql);
+      const harmful = approved(file, sql) ? undefined : destructive(sql);
       if (harmful) throw new Error(`${file} was NOT run: it would delete data ("${harmful.slice(0, 80)}"). Take that statement out; if it is really wanted, back up and run it by hand.`);
       try {
         await client.query('BEGIN');
