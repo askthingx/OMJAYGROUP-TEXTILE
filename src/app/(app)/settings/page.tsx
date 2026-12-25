@@ -3,6 +3,7 @@ import { SettingsForm } from '@/components/settings/settings-form';
 import { PageHeader } from '@/components/ui/page-header';
 import { getContext } from '@/lib/context';
 import { getT } from '@/lib/language';
+import { loginImageVersion } from '@/services/login-image.service';
 
 export default async function SettingsPage() {
   const { user, settings, isManager } = await getContext();
@@ -10,9 +11,9 @@ export default async function SettingsPage() {
   const t = await getT();
   return (
     <>
-      <PageHeader title={t('settings')} />
-      <main className="container mx-auto flex flex-col gap-5 px-4 py-4 sm:py-6">
-        <SettingsForm settings={settings} t={t} canRename={user.role === 'super_admin'} />
+      <PageHeader title={t('settings')} actionsId="settings-actions" />
+      <main className="container mx-auto grid max-w-6xl items-start gap-6 px-4 py-4 sm:py-6 lg:grid-cols-2">
+        <SettingsForm settings={settings} canRename={user.role === 'super_admin'} pictureVersion={user.role === 'super_admin' ? await loginImageVersion() : null} />
       </main>
     </>
   );

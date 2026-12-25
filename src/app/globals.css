@@ -77,24 +77,79 @@
 
 }
 
-/* The sign-in screen: one pastel page, sage mint into soft lilac, whatever theme is used inside. */
-.app-theme .tx-signin {
-  color-scheme: light;
-  --background: #e6f2ec;
-  --foreground: #1f3a33;
-  --card: #f3faf6;
-  --card-foreground: #1f3a33;
-  --muted: #dcede5;
-  --muted-foreground: #5b746c;
-  --border: #c9e0d6;
-  --input: #c2dbd0;
-  --primary: #2f7d66;
-  --primary-foreground: #f3faf6;
-  --ring: #5fa88f;
-  color: var(--foreground);
+/* ── Sign-in screen: a light card over the picture, in deep green and copper, whichever theme is picked inside ── */
+.app-theme .tx-login {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 16px;
   background:
-    radial-gradient(52rem 36rem at 8% 6%, #cfeadd, transparent 62%),
-    radial-gradient(48rem 34rem at 96% 92%, #e4dcf3, transparent 62%),
-    radial-gradient(40rem 30rem at 90% 4%, #fbe7d8, transparent 60%),
-    #e9f3ee;
+    linear-gradient(rgba(16, 28, 22, 0.82), rgba(16, 28, 22, 0.82)),
+    var(--login-photo) center / cover no-repeat,
+    #17261f;
+}
+.tx-login-window { width: 100%; max-width: 1000px; padding: 8px; border-radius: 26px; background: #fbf8f1; box-shadow: 0 50px 90px -30px #000; }
+.tx-login-art { display: none; }
+.app-theme .tx-login-panel {
+  color-scheme: light;
+  --foreground: #1d2b24;
+  --muted-foreground: #6d7a72;
+  --border: #d9d2c3;
+  --input: #d9d2c3;
+  --primary: #24493a;
+  --primary-foreground: #ffffff;
+  --ring: #24493a;
+  align-self: center;
+  width: 100%;
+  max-width: 26rem;
+  margin-inline: auto;
+  padding: 24px 16px;
+  color: var(--foreground);
+}
+.app-theme .tx-login-panel label { color: var(--foreground); }
+.app-theme .tx-login-panel input { height: 46px; border-radius: 12px; background-color: #fff; color: #1d2b24; padding-left: 44px; background-repeat: no-repeat; background-position: 16px center; background-size: 17px; }
+.app-theme .tx-login-panel input[name='loginId'] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a948d' stroke-width='1.8'%3E%3Cpath d='M3 6h18v12H3zM3 7l9 7 9-7'/%3E%3C/svg%3E"); }
+.app-theme .tx-login-panel input:not([name='loginId']) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a948d' stroke-width='1.8'%3E%3Cpath d='M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3'/%3E%3C/svg%3E"); }
+.app-theme .tx-login-panel button[type='submit'] { justify-self: stretch; height: 46px; border-radius: 12px; }
+
+@media (min-width: 64rem) {
+  .tx-login-window { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: min(640px, calc(100dvh - 48px)); }
+  .tx-login-art {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    min-width: 0;
+    padding: 36px;
+    border-radius: 20px;
+    color: #fff;
+    background:
+      linear-gradient(0deg, rgba(14, 26, 20, 0.93), rgba(14, 26, 20, 0.15) 65%),
+      var(--login-photo) center / cover no-repeat,
+      #173d32;
+  }
+  .tx-login-art h2 { font-size: 34px; font-weight: 700; line-height: 1.15; text-transform: uppercase; }
+  .tx-login-art h2 span { color: #e7a45c; }
+  .tx-login-art p { margin-top: 12px; font-size: 13px; line-height: 1.6; color: rgba(255, 255, 255, 0.82); }
+}
+
+/* The thread: one run through the work, each stop lighting as the thread reaches it. */
+.tx-thread { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 22px; font-size: 11px; text-align: center; }
+.tx-thread::before, .tx-thread::after { content: ''; position: absolute; top: 9px; right: 10%; left: 10%; height: 2px; background: rgba(255, 255, 255, 0.3); }
+.tx-thread::after { background: #e7a45c; transform-origin: left; animation: tx-thread 7s linear infinite; }
+.tx-thread li { position: relative; z-index: 1; }
+.tx-thread i { display: block; width: 20px; height: 20px; margin: 0 auto 8px; border: 2px solid rgba(255, 255, 255, 0.45); border-radius: 50%; background: #0f1d18; }
+.tx-thread li:nth-child(1) i { animation: tx-knot0 7s linear infinite; }
+.tx-thread li:nth-child(2) i { animation: tx-knot1 7s linear infinite; }
+.tx-thread li:nth-child(3) i { animation: tx-knot2 7s linear infinite; }
+.tx-thread li:nth-child(4) i { animation: tx-knot3 7s linear infinite; }
+.tx-thread li:nth-child(5) i { animation: tx-knot4 7s linear infinite; }
+@keyframes tx-thread { 0% { transform: scaleX(0); opacity: 1; } 72%, 92% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes tx-knot0 { 0%, 92% { background: #e7a45c; border-color: #e7a45c; box-shadow: 0 0 0 6px rgba(231, 164, 92, 0.22); } 100% { background: #0f1d18; border-color: rgba(255, 255, 255, 0.45); box-shadow: none; } }
+@keyframes tx-knot1 { 0%, 17% { background: #0f1d18; border-color: rgba(255, 255, 255, 0.45); box-shadow: none; } 18%, 92% { background: #e7a45c; border-color: #e7a45c; box-shadow: 0 0 0 6px rgba(231, 164, 92, 0.22); } 100% { background: #0f1d18; border-color: rgba(255, 255, 255, 0.45); box-shadow: none; } }
+@keyframes tx-knot2 { 0%, 35% { background: #0f1d18; border-color: rgba(255, 255, 255, 0.45); box-shadow: none; } 36%, 92% { background: #e7a45c; border-color: #e7a45c; box-shadow: 0 0 0 6px rgba(231, 164, 92, 0.22); } 100% { background: #0f1d18; border-color: rgba(255, 255, 255, 0.45); box-shadow: none; } }
+@keyframes tx-knot3 { 0%, 53% { background: #0f1d18; border-color: rgba(255, 255, 255, 0.45); box-shadow: none; } 54%, 92% { background: #e7a45c; border-color: #e7a45c; box-shadow: 0 0 0 6px rgba(231, 164, 92, 0.22); } 100% { background: #0f1d18; border-color: rgba(255, 255, 255, 0.45); box-shadow: none; } }
+@keyframes tx-knot4 { 0%, 71% { background: #0f1d18; border-color: rgba(255, 255, 255, 0.45); box-shadow: none; } 72%, 92% { background: #e7a45c; border-color: #e7a45c; box-shadow: 0 0 0 6px rgba(231, 164, 92, 0.22); } 100% { background: #0f1d18; border-color: rgba(255, 255, 255, 0.45); box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tx-thread::after, .tx-thread i { animation: none !important; }
 }

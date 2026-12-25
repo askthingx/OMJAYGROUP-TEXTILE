@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
-  type AnyPgColumn, bigint, boolean, char, check, date, index, inet, integer, jsonb, numeric, pgEnum, pgSequence,
+  type AnyPgColumn, bigint, boolean, char, check, customType, date, index, inet, integer, jsonb, numeric, pgEnum, pgSequence,
   pgTable, pgView, primaryKey, smallint, text, timestamp, unique, uniqueIndex, uuid, varchar,
 } from 'drizzle-orm/pg-core';
 import { PERMISSIONS } from '../lib/permissions';
@@ -95,6 +95,16 @@ export const userPermissions = pgTable('user_permissions', {
   permission: permissionKey('permission').notNull(),
   ...softDelete(),
 }, (t) => [primaryKey({ columns: [t.userId, t.permission] })]);
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+
+/** One row: the uploaded sign-in picture. Empty data means the built-in one. */
+export const loginImage = pgTable('login_image', {
+  id: smallint('id').primaryKey().default(1),
+  data: bytea('data'),
+  mime: varchar('mime', { length: 30 }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [check('login_image_id_check', sql`${t.id} = 1`)]);
 
 /** One row: the business details printed on documents and the alert limits. */
 export const settings = pgTable('settings', {
