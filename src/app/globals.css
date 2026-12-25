@@ -76,3 +76,25 @@
   }
 
 }
+
+/* The sign-in screen: one pastel page, sage mint into soft lilac, whatever theme is used inside. */
+.app-theme .tx-signin {
+  color-scheme: light;
+  --background: #e6f2ec;
+  --foreground: #1f3a33;
+  --card: #f3faf6;
+  --card-foreground: #1f3a33;
+  --muted: #dcede5;
+  --muted-foreground: #5b746c;
+  --border: #c9e0d6;
+  --input: #c2dbd0;
+  --primary: #2f7d66;
+  --primary-foreground: #f3faf6;
+  --ring: #5fa88f;
+  color: var(--foreground);
+  background:
+    radial-gradient(52rem 36rem at 8% 6%, #cfeadd, transparent 62%),
+    radial-gradient(48rem 34rem at 96% 92%, #e4dcf3, transparent 62%),
+    radial-gradient(40rem 30rem at 90% 4%, #fbe7d8, transparent 60%),
+    #e9f3ee;
+}

@@ -1,8 +1,6 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Icon } from '@/components/ui/icons';
 import { PageHeader } from '@/components/ui/page-header';
-import { button, card, ghost } from '@/components/ui/styles';
+import { card, ghost } from '@/components/ui/styles';
 import { ImageFolderCard } from '@/components/users/image-folder-card';
 import { UserDialog } from '@/components/users/user-dialog';
 import { UserForm } from '@/components/users/user-form';
@@ -30,7 +28,9 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     return (
       <>
         <PageHeader title={`${t('authorization')}: ${authorizing.name}`} back="/users" />
-        <UserForm editing={authorizing} canResetPassword={rightsOver(user, authorizing).resetPassword} currentPassword={await viewablePassword(user, authorizing)} granted={await permissionsOf(authorizing.id)} />
+        <main className="container mx-auto flex flex-col gap-5 px-4 py-4 sm:py-6">
+          <UserForm editing={authorizing} canResetPassword={rightsOver(user, authorizing).resetPassword} currentPassword={await viewablePassword(user, authorizing)} granted={await permissionsOf(authorizing.id)} />
+        </main>
       </>
     );
   }
@@ -40,48 +40,42 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader
-        title={t('usersRights')}
-        subtitle={`${list.length} ${t('people')}`}
-        action={
-          <Link href="/users?edit=new" className={`${button} gap-1.5`}>
-            <Icon name="plus" /> {t('addUser')}
-          </Link>
-        }
-      />
-      {restore === 'duplicate' && <p role="alert" className="font-medium text-destructive">{t('duplicate')}</p>}
+      <PageHeader title={t('usersRights')} />
+      <main className="container mx-auto flex flex-col gap-5 px-4 py-4 sm:py-6">
+        {restore === 'duplicate' && <p role="alert" className="font-medium text-destructive">{t('duplicate')}</p>}
 
-      <UserList actor={{ id: user.id, role: user.role, isBaseAdmin: user.isBaseAdmin }} users={list} />
+        <UserList actor={{ id: user.id, role: user.role, isBaseAdmin: user.isBaseAdmin }} users={list} />
 
-      {folder && <ImageFolderCard {...folder} />}
+        {folder && <ImageFolderCard {...folder} />}
 
-      {deleted.length > 0 && (
-        <details className={card}>
-          <summary className="cursor-pointer font-semibold">{t('deletedUsers')} ({deleted.length})</summary>
-          <ul className="mt-3 divide-y divide-border">
-            {deleted.map((u) => (
-              <li key={u.id} className="flex items-center justify-between gap-3 py-2">
-                <span>{u.name} <span className="text-xs text-muted-foreground">{u.email ?? u.mobile}</span></span>
-                <form action={restoreUser}>
-                  <input type="hidden" name="id" value={u.id} />
-                  <button className={ghost}>{t('restore')}</button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+        {deleted.length > 0 && (
+          <details className={card}>
+            <summary className="cursor-pointer font-semibold">{t('deletedUsers')} ({deleted.length})</summary>
+            <ul className="mt-3 divide-y divide-border">
+              {deleted.map((u) => (
+                <li key={u.id} className="flex items-center justify-between gap-3 py-2">
+                  <span>{u.name} <span className="text-xs text-muted-foreground">{u.email ?? u.mobile}</span></span>
+                  <form action={restoreUser}>
+                    <input type="hidden" name="id" value={u.id} />
+                    <button className={ghost}>{t('restore')}</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
 
-      {(editing || edit === 'new') && (
-        <UserDialog
-          key={editing?.id ?? 'new'}
-          editing={editing}
-          canResetPassword={!editing || rightsOver(user, editing).resetPassword}
-          own={editing?.id === user.id}
-          currentPassword={editing ? await viewablePassword(user, editing) : undefined}
-          granted={editing ? await permissionsOf(editing.id) : []}
-        />
-      )}
+        {(editing || edit === 'new') && (
+          <UserDialog
+            key={editing?.id ?? 'new'}
+            editing={editing}
+            canResetPassword={!editing || rightsOver(user, editing).resetPassword}
+            own={editing?.id === user.id}
+            currentPassword={editing ? await viewablePassword(user, editing) : undefined}
+            granted={editing ? await permissionsOf(editing.id) : []}
+          />
+        )}
+      </main>
     </>
   );
 }
