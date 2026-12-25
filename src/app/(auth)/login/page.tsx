@@ -24,7 +24,7 @@ export default async function LoginPage() {
           <Field label={t('loginId')} name="loginId" numberOrEmail pattern=".*[^0-9].*|[0-9]{10}" title={t('badMobile')} placeholder={t('loginIdHint')} autoComplete="username" noAutofill required maxLength={150} />
           <PasswordField label={t('password')} name="password" placeholder={t('passwordHint')} autoComplete="current-password" noAutofill required />
         </ActionForm>
-        <InstallAppButton label={t('installApp')} iosHint={t('installIos')} />
+        <InstallAppButton label={t('installApp')} iosHint={t('installIos')} menuHint={t('installMenu')} />
       </AuthCard>
     </>
   );
