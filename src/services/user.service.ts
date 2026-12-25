@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, asc, desc, eq, isNotNull, isNull, ne, notInArray } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import { db, type Tx } from '@/db';
 import { userPermissions, users } from '@/db/schema';
 import { hashPassword, samePassword } from '@/lib/password';
@@ -24,8 +24,6 @@ export function listUsers(actor: Account) {
     .where(and(isNull(users.deletedAt), actor.role === 'super_admin' ? undefined : ne(users.role, 'super_admin')))
     .orderBy(desc(eq(users.id, actor.id)), desc(eq(users.role, 'super_admin')), asc(users.name));
 }
-
-export const listDeletedUsers = () => db.select(summary).from(users).where(isNotNull(users.deletedAt)).orderBy(asc(users.name));
 
 export async function permissionsOf(userId: string) {
   const rows = await db.select({ permission: userPermissions.permission }).from(userPermissions)
@@ -132,21 +130,34 @@ export async function saveUser(actor: Account, input: UserInput): Promise<Result
   }));
 }
 
-export async function removeUser(actor: Account, id: string): Promise<Result> {
+/** Sign-in and rights rows: they belong to the account itself and are not the person's records. */
+const OWN_TABLES = ['users', 'sessions', 'login_attempts', 'user_permissions', 'audit_log'];
+
+/**
+ * Whether any record names this person (added it, changed it, deleted it or was given it). The columns are read from
+ * the database's own foreign keys, so a new table is covered without being listed here.
+ */
+async function hasRecords(userId: string, tx: Tx) {
+  const found = await tx.execute<{ tbl: string; col: string }>(sql`
+    SELECT c.conrelid::regclass::text AS tbl, a.attname AS col
+    FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+    WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass`);
+  for (const { tbl, col } of found.rows) {
+    if (OWN_TABLES.includes(tbl.replace(/"/g, ''))) continue;
+    const hit = await tx.execute(sql`SELECT 1 FROM ${sql.raw(tbl)} WHERE ${sql.identifier(col)} = ${userId} LIMIT 1`);
+    if (hit.rows.length) return true;
+  }
+  return false;
+}
+
+export async function removeUser(actor: Account, id: string): Promise<Result | 'hasRecords'> {
   const target = await findLive(id);
   if (!target || !rightsOver(actor, target).remove) return 'denied';
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
+    if (await hasRecords(id, tx)) return 'hasRecords' as const;
     await tx.update(users).set({ deletedAt: new Date(), deletedBy: actor.id }).where(eq(users.id, id));
     await revokeUserSessions(id, tx);
     await audit({ userId: actor.id, action: 'delete', entity: 'users', entityId: id, before: target }, tx);
+    return 'ok' as const;
   });
-  return 'ok';
-}
-
-export async function restoreUser(actor: Account, id: string): Promise<Result> {
-  if (actor.role !== 'super_admin') return 'denied';
-  return unlessDuplicate(() => db.transaction(async (tx) => {
-    await tx.update(users).set({ deletedAt: null, deletedBy: null }).where(eq(users.id, id));
-    await audit({ userId: actor.id, action: 'restore', entity: 'users', entityId: id }, tx);
-  }));
 }

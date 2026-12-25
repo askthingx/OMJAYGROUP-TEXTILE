@@ -4,10 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getContext } from '@/lib/context';
-import * as imageFolderService from '@/services/image-folder.service';
 import * as userService from '@/services/user.service';
 import { invalid, type FormState } from '@/validators/common';
-import { imageFolderInput } from '@/validators/image-folder';
 import { userInput } from '@/validators/user';
 
 export async function saveUser(_state: FormState, data: FormData): Promise<FormState> {
@@ -36,28 +34,11 @@ export async function saveUser(_state: FormState, data: FormData): Promise<FormS
   redirect('/users');
 }
 
-export async function saveImageFolder(_state: FormState, data: FormData): Promise<FormState> {
-  const { user } = await getContext();
-  if (user.role !== 'super_admin') return { error: 'denied' };
-  const parsed = imageFolderInput.safeParse(Object.fromEntries(data));
-  if (!parsed.success) return invalid(parsed.error);
-  await imageFolderService.saveImageFolder(user.id, parsed.data.outletId);
-  revalidatePath('/users');
-  return { ok: true };
-}
-
-export async function removeUser(data: FormData) {
+/** 'hasRecords' when the person is named in the records and so must be kept. */
+export async function removeUser(data: FormData): Promise<'ok' | 'hasRecords' | 'denied'> {
   const { user } = await getContext();
   const id = z.uuid().safeParse(data.get('id'));
-  if (id.success) await userService.removeUser(user, id.data);
+  const result = id.success ? await userService.removeUser(user, id.data) : 'denied';
   revalidatePath('/users');
-}
-
-export async function restoreUser(data: FormData) {
-  const { user } = await getContext();
-  const id = z.uuid().safeParse(data.get('id'));
-  // A restore is refused when the email or mobile has since been given to someone else.
-  const result = id.success ? await userService.restoreUser(user, id.data) : 'denied';
-  revalidatePath('/users');
-  redirect(result === 'emailUsed' || result === 'mobileUsed' ? '/users?restore=duplicate' : '/users');
+  return result === 'ok' || result === 'hasRecords' ? result : 'denied';
 }
