@@ -71,18 +71,6 @@ export const sessions = pgTable('sessions', {
   createdAt: createdAt(),
 }, (t) => [index('sessions_user_idx').on(t.userId).where(sql`revoked_at IS NULL`)]);
 
-/** Outlet ids of the old app (and typed ones). The current one is the first folder of new uploads. */
-export const oldOutlets = pgTable('old_outlets', {
-  outletId: text('outlet_id').primaryKey(),
-  name: text('name').notNull(),
-  isCurrent: boolean('is_current').notNull().default(false),
-  importedAt: ts('imported_at'),
-  updatedAt: updatedAt(),
-}, (t) => [
-  uniqueIndex('old_outlets_one_current').on(t.isCurrent).where(sql`is_current`),
-  check('old_outlets_id_check', sql`${t.outletId} ~ '^[A-Za-z0-9_-]{1,64}$'`),
-]);
-
 export const loginAttempts = pgTable('login_attempts', {
   key: varchar('key', { length: 200 }).primaryKey(),
   failedCount: smallint('failed_count').notNull().default(0),
