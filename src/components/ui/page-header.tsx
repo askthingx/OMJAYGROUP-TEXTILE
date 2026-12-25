@@ -1,23 +1,29 @@
 'use client';
 
-import Link from 'next/link';
-import { Icon } from './icons';
+import { ArrowLeft } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { useApp } from '@/components/work/provider';
 import { useT } from './language-provider';
-import { iconButton } from './styles';
 
-/** Title row of an inner screen, with the way back to the overview. */
-export function PageHeader({ title, subtitle, action, back = '/' }: { title: string; subtitle?: string; action?: React.ReactNode; back?: string }) {
+/** The top bar of an inner screen: the way back, the business's name and the screen's title. */
+export function PageHeader({ title, back = '/' }: { title: string; back?: string }) {
   const t = useT();
+  const router = useRouter();
+  const { companyName } = useApp();
   return (
-    <div className="flex items-center gap-3">
-      <Link href={back} aria-label={t('back')} className={iconButton}>
-        <Icon name="back" />
-      </Link>
-      <div className="min-w-0 flex-1">
-        <h2 className="text-base font-bold leading-tight">{title}</h2>
-        {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
+    <header className="sticky top-0 z-20 border-b border-border bg-background">
+      <div className="container mx-auto px-4">
+        <div className="flex items-center gap-3 py-2 sm:py-4">
+          <Button variant="ghost" size="icon" className="-ml-2 shrink-0" onClick={() => router.push(back)} aria-label={t('back')}>
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div className="min-w-0 flex-1">
+            <p className="mb-0.5 truncate text-xs font-medium leading-tight text-muted-foreground">{companyName}</p>
+            <h1 className="truncate text-base font-semibold leading-tight tracking-tight">{title}</h1>
+          </div>
+        </div>
       </div>
-      {action}
-    </div>
+    </header>
   );
 }

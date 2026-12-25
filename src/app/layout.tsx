@@ -4,9 +4,14 @@ import { Toaster } from 'sonner';
 import { LanguageProvider } from '@/components/ui/language-provider';
 import { asFontSize, asTheme, FONT_COOKIE, THEME_COOKIE } from '@/lib/cookies';
 import { getLanguage } from '@/lib/language';
+import { companyName } from '@/services/settings.service';
 import './globals.css';
 
-export const metadata: Metadata = { title: 'Om Jay Creation', description: 'Textile job-work management', robots: { index: false, follow: false } };
+/** The tab carries the business's current name. */
+export async function generateMetadata(): Promise<Metadata> {
+  const name = await companyName();
+  return { title: name, description: 'Textile business management', robots: { index: false, follow: false }, manifest: '/manifest.webmanifest', appleWebApp: { capable: true, title: name } };
+}
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -15,6 +20,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const theme = asTheme(jar.get(THEME_COOKIE)?.value);
   return (
     <html lang={language} className="app-theme" data-tx-theme={theme} data-tx-font={asFontSize(jar.get(FONT_COOKIE)?.value)} suppressHydrationWarning>
+      <head>
+        {/* Chrome announces "installable" once, often before React is ready: park it for the Install app button. */}
+        <script dangerouslySetInnerHTML={{ __html: "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__installPrompt=e;window.dispatchEvent(new Event('app:installable'))});window.addEventListener('appinstalled',function(){window.__installPrompt=null});" }} />
+      </head>
       <body className="antialiased">
         <LanguageProvider language={language}>{children}</LanguageProvider>
         <Toaster

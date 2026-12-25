@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Pencil, Search, ShieldCheck } from 'lucide-react';
+import { Pencil, Plus, Search, ShieldCheck } from 'lucide-react';
 import { useT } from '@/components/ui/language-provider';
-import { ghost, input } from '@/components/ui/styles';
+import { button, ghost, input } from '@/components/ui/styles';
 import { rightsOver, ROLE_KEYS, type Account } from '@/lib/access-rules';
 import { cn } from '@/lib/utils';
 import type { listUsers } from '@/services/user.service';
@@ -25,9 +25,14 @@ export function UserList({ actor, users }: { actor: Account; users: User[] }) {
 
   return (
     <>
-      <div className="relative max-w-md">
-        <Search aria-hidden className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('searchUsers')} aria-label={t('searchUsers')} className={`${input} !h-10 pl-9`} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative w-full max-w-md">
+          <Search aria-hidden className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('searchUsers')} aria-label={t('searchUsers')} className={`${input} !h-10 pl-9`} />
+        </div>
+        <Link href="/users?edit=new" scroll={false} className={`${button} !h-10 gap-1.5`}>
+          <Plus className="size-4" /> {t('addUser')}
+        </Link>
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-border bg-card">

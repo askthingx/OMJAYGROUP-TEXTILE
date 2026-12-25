@@ -7,4 +7,4 @@ export function proxy(request: NextRequest) {
   return NextResponse.redirect(new URL('/login', request.url));
 }
 
-export const config = { matcher: ['/((?!_next/|icon.svg).*)'] };
+export const config = { matcher: ['/((?!_next/|manifest.webmanifest|service-worker.js|pwa/|apple-icon.png|icon.svg).*)'] };

@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { AppProvider } from '@/components/work/provider';
 import { getAccess } from '@/lib/access';
+import { DEFAULT_NAME } from '@/lib/brand';
 import { getContext } from '@/lib/context';
 import { asFontSize, asTheme, FONT_COOKIE, THEME_COOKIE } from '@/lib/cookies';
 
@@ -13,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AppProvider
       user={{ name: context.user.name, role: context.user.role }}
-      companyName={context.settings?.companyName ?? 'Om Jay Creation'}
+      companyName={context.settings?.companyName ?? DEFAULT_NAME}
       alerts={{ overdueDays: context.settings?.overdueDays ?? 30, valueAddDays: context.settings?.valueAddAlertDays ?? 5 }}
       perms={access!.perms}
       theme={asTheme(jar.get(THEME_COOKIE)?.value)}
