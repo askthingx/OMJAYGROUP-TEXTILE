@@ -29,7 +29,7 @@ export function uniqueViolation(error: unknown): string | null {
 }
 
 /** A form or script on another site must not be able to change anything. */
-function sameOrigin(request: Request) {
+export function sameOrigin(request: Request) {
   const origin = request.headers.get('origin');
   if (!origin) return true;
   const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');

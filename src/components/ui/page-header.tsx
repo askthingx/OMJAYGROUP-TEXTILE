@@ -7,7 +7,7 @@ import { useApp } from '@/components/work/provider';
 import { useT } from './language-provider';
 
 /** The top bar of an inner screen: the way back, the business's name and the screen's title. */
-export function PageHeader({ title, back = '/' }: { title: string; back?: string }) {
+export function PageHeader({ title, back = '/', actionsId }: { title: string; back?: string; /** An empty spot at the right for a screen's own button. */ actionsId?: string }) {
   const t = useT();
   const router = useRouter();
   const { companyName } = useApp();
@@ -22,6 +22,7 @@ export function PageHeader({ title, back = '/' }: { title: string; back?: string
             <p className="mb-0.5 truncate text-xs font-medium leading-tight text-muted-foreground">{companyName}</p>
             <h1 className="truncate text-base font-semibold leading-tight tracking-tight">{title}</h1>
           </div>
+          {actionsId && <div id={actionsId} />}
         </div>
       </div>
     </header>
