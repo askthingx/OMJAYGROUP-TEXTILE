@@ -68,4 +68,4 @@ Next.js (App Router), React, TypeScript, Tailwind CSS, Drizzle ORM, PostgreSQL, 
 - Passwords are stored as bcrypt hashes, the same kind the old app made.
 - Work screens call API routes (`app/api`); sign in, users, account and settings use server actions.
 - Design photos are stored in Cloudflare R2. New uploads sit under the current old outlet id when one is set
-  (see `admin-side/users/README.md`, "Image folder").
+  (see `admin-side/settings/README.md`, "Image folder").

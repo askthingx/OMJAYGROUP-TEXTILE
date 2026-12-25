@@ -22,7 +22,7 @@ export async function knownFolder(folder: string | null) {
   return earlier.rows.length > 0;
 }
 
-/** For the super admin's card on Users and rights. */
+/** For the super admin's card on Settings. */
 export async function imageFolderSettings() {
   const [current, imported] = await Promise.all([
     currentFolder(),

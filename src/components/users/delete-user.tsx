@@ -2,6 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
 import { removeUser } from '@/app/(app)/users/actions';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/components/ui/language-provider';
@@ -15,7 +16,7 @@ export function DeleteUser({ id, name }: { id: string; name: string }) {
   const confirm = () => startTransition(async () => {
     const data = new FormData();
     data.set('id', id);
-    await removeUser(data);
+    if ((await removeUser(data)) === 'hasRecords') toast.error(t('userHasRecords'));
     setOpen(false);
   });
 

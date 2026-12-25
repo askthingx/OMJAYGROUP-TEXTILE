@@ -1,24 +1,20 @@
 import { redirect } from 'next/navigation';
 import { PageHeader } from '@/components/ui/page-header';
-import { card, ghost } from '@/components/ui/styles';
-import { ImageFolderCard } from '@/components/users/image-folder-card';
 import { UserDialog } from '@/components/users/user-dialog';
 import { UserForm } from '@/components/users/user-form';
 import { UserList } from '@/components/users/user-list';
 import { rightsOver } from '@/lib/access-rules';
 import { getContext } from '@/lib/context';
 import { getT } from '@/lib/language';
-import { imageFolderSettings } from '@/services/image-folder.service';
-import { listDeletedUsers, listUsers, permissionsOf, viewablePassword } from '@/services/user.service';
-import { restoreUser } from './actions';
+import { listUsers, permissionsOf, viewablePassword } from '@/services/user.service';
 
-export default async function UsersPage({ searchParams }: { searchParams: Promise<{ edit?: string; rights?: string; restore?: string }> }) {
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ edit?: string; rights?: string }> }) {
   const { user, isManager } = await getContext();
   if (!isManager) redirect('/');
   const t = await getT();
 
   const list = await listUsers(user);
-  const { edit, rights, restore } = await searchParams;
+  const { edit, rights } = await searchParams;
   const editable = (id?: string) => list.find((u) => u.id === id && rightsOver(user, u).edit);
   const editing = editable(edit);
   // Nobody edits their own rights.
@@ -35,35 +31,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  const deleted = user.role === 'super_admin' ? await listDeletedUsers() : [];
-  const folder = user.role === 'super_admin' ? await imageFolderSettings() : null;
-
   return (
     <>
       <PageHeader title={t('usersRights')} />
       <main className="container mx-auto flex flex-col gap-5 px-4 py-4 sm:py-6">
-        {restore === 'duplicate' && <p role="alert" className="font-medium text-destructive">{t('duplicate')}</p>}
-
         <UserList actor={{ id: user.id, role: user.role, isBaseAdmin: user.isBaseAdmin }} users={list} />
-
-        {folder && <ImageFolderCard {...folder} />}
-
-        {deleted.length > 0 && (
-          <details className={card}>
-            <summary className="cursor-pointer font-semibold">{t('deletedUsers')} ({deleted.length})</summary>
-            <ul className="mt-3 divide-y divide-border">
-              {deleted.map((u) => (
-                <li key={u.id} className="flex items-center justify-between gap-3 py-2">
-                  <span>{u.name} <span className="text-xs text-muted-foreground">{u.email ?? u.mobile}</span></span>
-                  <form action={restoreUser}>
-                    <input type="hidden" name="id" value={u.id} />
-                    <button className={ghost}>{t('restore')}</button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
 
         {(editing || edit === 'new') && (
           <UserDialog
