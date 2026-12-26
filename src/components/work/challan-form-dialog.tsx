@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { errMsg, apiFetch } from '@/lib/api-client';
 import { totalSteps } from '@/lib/steps';
@@ -48,7 +47,7 @@ export function ChallanFormDialog({ open, onOpenChange, editing, onSaved }: {
   editing: Challan | null;
   onSaved: () => void;
 }) {
-  const { t, refreshNumber, steps: stepCfg } = useApp();
+  const { t, perms, refreshNumber, steps: stepCfg } = useApp();
   const [parties, setParties] = useState<Party[]>([]);
   const [designs, setDesigns] = useState<Design[]>([]);
   const [fabrics, setFabrics] = useState<Fabric[]>([]);
@@ -121,6 +120,19 @@ export function ChallanFormDialog({ open, onOpenChange, editing, onSaved }: {
   /** Designs that finished every step: their pieces are locked. */
   const closed = new Set((editing?.items ?? []).filter((i) => i.steps_done >= totalSteps(stepCfg)).map((i) => i.design_id));
   const canSave = !!partyId && !!date && lines.length > 0 && lines.every((l) => (l.designId || (l.custom && l.name)) && l.pieces > 0) && !(custom && !customNo.trim());
+
+  /** A fabric typed in a row's picker that does not exist yet: make it and put it on that row. */
+  const addFabric = async (key: number, name: string) => {
+    try {
+      const made = await apiFetch<Fabric>('/api/fabrics', { method: 'POST', body: JSON.stringify({ name }) });
+      setFabrics((fs) => [...fs, made].sort((a, b) => a.name.localeCompare(b.name)));
+      setLine(key, { fabricId: made.id });
+      return true;
+    } catch (e) {
+      toast.error(errMsg(e, t('failed')));
+      return false;
+    }
+  };
 
   /** `another`: after a new challan is saved, keep the form open, empty, for the next one. */
   /** Add a design typed by name: the same name only once on a challan, and never a real design's number. */
@@ -265,7 +277,7 @@ export function ChallanFormDialog({ open, onOpenChange, editing, onSaved }: {
                       {!started && <button type="button" aria-label="Remove" onClick={() => setRemoving(l)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted">
                         <X className="h-4 w-4" />
                       </button>}
-                      <div className="flex w-full items-center gap-1.5">
+                      <div className="flex w-full flex-wrap items-center gap-1.5">
                         <div className="flex shrink-0 items-center gap-0.5 rounded-lg bg-muted p-0.5">
                           <button type="button" aria-label="-" disabled={locked} onClick={() => setLine(l.key, { pieces: Math.max(1, l.pieces - 1) })} className="grid h-9 w-9 sm:h-7 sm:w-7 place-items-center rounded-md bg-background text-foreground t-shadow-sm">
                             <Minus className="h-3.5 w-3.5" />
@@ -284,21 +296,20 @@ export function ChallanFormDialog({ open, onOpenChange, editing, onSaved }: {
                             <Plus className="h-3.5 w-3.5" />
                           </button>
                         </div>
-                        <div className="relative w-32 shrink-0">
+                        <div className="relative w-24 shrink-0">
                           <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">₹</span>
                           <Input aria-label={t('rate')} inputMode="decimal" className="h-7 pl-5 text-xs font-semibold sm:text-sm tabular-nums" placeholder="0" value={l.rate}
                             onChange={(e) => setLine(l.key, { rate: cleanRate(e.target.value) })} />
                         </div>
                         {/* The fabric of this design, on the same line: only the active ones (the one already chosen stays even if made inactive since). */}
-                        {fabrics.some((f) => f.is_active || f.id === l.fabricId) && (
-                          <div className="min-w-0 flex-1 sm:max-w-[9.5rem]">
-                            <Select value={l.fabricId || NO_FABRIC} onValueChange={(v) => setLine(l.key, { fabricId: v === NO_FABRIC ? '' : v })}>
-                              <SelectTrigger aria-label={t('fabric')} className="h-7 w-full min-w-0 rounded-lg px-2 text-xs sm:text-sm"><SelectValue placeholder={t('pickFabric')} /></SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value={NO_FABRIC}>{t('noFabric')}</SelectItem>
-                                {fabrics.filter((f) => f.is_active || f.id === l.fabricId).map((f) => <SelectItem key={f.id} value={f.id}>{f.name}{f.is_active ? '' : ` (${t('inactive')})`}</SelectItem>)}
-                              </SelectContent>
-                            </Select>
+                        {(perms.can_add_design || fabrics.some((f) => f.is_active || f.id === l.fabricId)) && (
+                          <div className="w-[13.5rem] max-w-full">
+                            <SearchPicker
+                              keepsField inputClassName="h-7 rounded-lg" label={t('fabric')} placeholder={t(perms.can_add_design ? 'pickOrAddFabric' : 'pickFabric')} emptyText={t('noMatch')}
+                              value={l.fabricId} onChange={(v) => setLine(l.key, { fabricId: v === NO_FABRIC ? '' : v })}
+                              options={[...(l.fabricId ? [{ id: NO_FABRIC, label: t('noFabric') }] : []), ...fabrics.filter((f) => f.is_active || f.id === l.fabricId).map((f) => ({ id: f.id, label: f.is_active ? f.name : `${f.name} (${t('inactive')})` }))]}
+                              addText={t('add')} onCreate={perms.can_add_design ? (name) => addFabric(l.key, name) : undefined}
+                            />
                           </div>
                         )}
                       </div>
