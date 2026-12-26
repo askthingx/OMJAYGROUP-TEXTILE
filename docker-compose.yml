@@ -4,14 +4,17 @@ services:
   web:
     build: .
     image: omjay-textile
-    # Shares the server's network: the app is on port 3001 and a localhost DATABASE_URL still works.
+    # Shares the server's network: the app is on PORT (3001) and a localhost DATABASE_URL still works.
     network_mode: host
     # Read when the container starts, never copied into the image.
     env_file: .env
+    # An empty "PORT=" line in .env must not reach the app: it would not start.
+    environment:
+      PORT: ${PORT:-3001}
     init: true
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/login').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/login').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 6
