@@ -18,6 +18,7 @@ clients and designs; the client report (PDF) needs "View client report".
 - After work starts, designs cannot be added or removed; pieces and rates can be corrected.
 - Only admins delete delivered challans and delivered refinishes.
 - Fabric and Jobwork follow the Design rights.
+- In a challan row, the fabric box can be searched; a name that is not there can be added from it (needs design add).
 - A refinish starts only from a finished challan or a delivered refinish.
 
 ## Data
