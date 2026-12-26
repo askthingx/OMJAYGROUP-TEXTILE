@@ -11,7 +11,7 @@ Tracks a client's cloth through the factory: check, production, stitch, value ad
 Needs Node 22+ and PostgreSQL 15+.
 
 1. `npm install`
-2. Copy `.env.example` to `.env.local` and fill it in.
+2. Copy `.env.example` to `.env.local` and fill it in. `R2_ROOT` (optional) names a folder inside the R2 bucket, so several apps can share one; leave it empty in production.
    `DATABASE_URL` looks like `postgres://postgres:<password>@localhost:5432/om_jay_creation`.
 3. Run. Nothing to do by hand: the database is created if it is missing, and the SQL files of
    `docs/database/changes/` that it has not had yet are run.

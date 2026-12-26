@@ -2,6 +2,7 @@ import 'server-only';
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { ApiError } from '@/lib/api';
+import { bucketKey } from '@/lib/r2-key';
 
 /** Photos live in Cloudflare R2. The browser uploads and reads them with short-lived signed links. */
 
@@ -17,14 +18,14 @@ function storage() {
 export async function presignPut(key: string, contentType: string) {
   const r2 = storage();
   if (!r2) throw new ApiError('Photo storage is not set up', 503);
-  return getSignedUrl(r2.client, new PutObjectCommand({ Bucket: r2.bucket, Key: key, ContentType: contentType }), { expiresIn: 900 });
+  return getSignedUrl(r2.client, new PutObjectCommand({ Bucket: r2.bucket, Key: bucketKey(key), ContentType: contentType }), { expiresIn: 900 });
 }
 
 /** A viewing link for 7 days (screens are often left open), or null while storage is not set up. */
 export async function presignView(key: string | null) {
   const r2 = storage();
   if (!r2 || !key) return null;
-  return getSignedUrl(r2.client, new GetObjectCommand({ Bucket: r2.bucket, Key: key }), { expiresIn: 7 * 24 * 60 * 60 }).catch(() => null);
+  return getSignedUrl(r2.client, new GetObjectCommand({ Bucket: r2.bucket, Key: bucketKey(key) }), { expiresIn: 7 * 24 * 60 * 60 }).catch(() => null);
 }
 
 export async function signPhoto(photoKey: string | null, thumbKey: string | null) {
