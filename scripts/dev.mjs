@@ -5,9 +5,13 @@
 import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
 import { createRequire } from 'node:module';
+import { envPort, freePort } from './env-port.mjs';
 
 const next = createRequire(import.meta.url).resolve('next/dist/bin/next');
-const app = spawn(process.execPath, [next, 'dev', ...process.argv.slice(2)], { stdio: 'inherit' });
+const wanted = Number(envPort() ?? 3000);
+const port = String(await freePort(wanted));
+if (port !== String(wanted)) console.log(`Port ${wanted} is busy, using ${port}.`);
+const app = spawn(process.execPath, [next, 'dev', ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, PORT: port } });
 app.on('exit', (code) => process.exit(code ?? 0));
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => app.kill(signal));
 

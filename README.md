@@ -30,7 +30,7 @@ You may remove the `SUPER_ADMIN_*` lines from `.env.local` once the account exis
 
 ### With Docker
 
-Needs Docker, and a `.env` file next to `docker-compose.yml`. The app runs on port 3001.
+Needs Docker, and a `.env` file next to `docker-compose.yml`. The app runs on port 3001, or on `PORT` if `.env` sets one.
 
 ```bash
 bash deploy-docker.sh                      # pull, build and start; run again for every update
