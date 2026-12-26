@@ -65,6 +65,6 @@ Next.js (App Router), React, TypeScript, Tailwind CSS, Drizzle ORM, PostgreSQL, 
 - Soft delete everywhere. `movements`, `refinish_movements` and `audit_log` are only added to.
 - Pieces at each step are a view over `movements`, so the two cannot disagree.
 - Document numbers come from sequences; a failed save can leave a gap, numbers never repeat.
-- Passwords are stored as bcrypt hashes, the same kind the old app made.
+- Passwords are stored as bcrypt hashes.
 - Work screens call API routes (`app/api`); sign in, users, account and settings use server actions.
 - Design photos are stored in Cloudflare R2.

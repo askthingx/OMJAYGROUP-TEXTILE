@@ -2,7 +2,7 @@ import { compare, hash } from 'bcryptjs';
 
 export const MIN_PASSWORD_LENGTH = 8;
 
-/** Passwords are stored only as bcrypt hashes, the same kind the old app made, so its users keep theirs. */
+/** Passwords are stored only as bcrypt hashes. */
 export const hashPassword = (password: string) => hash(password, 10);
 
 /** Compared against when there is no such account, so a wrong login takes as long as a wrong password. */
