@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "predev": "npm run migrate && (npm run seed || echo Seed failed, see the error above.) && (npm run copy-files:apply -- --auto || echo File copy failed, see the error above.)",
+    "predev": "npm run migrate && (npm run seed || echo Seed failed, see the error above.)",
     "prestart": "npm run migrate && (npm run seed || echo Seed failed, see the error above.)",
     "migrate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate.ts",
     "dev": "node scripts/dev.mjs",
@@ -17,9 +17,7 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/seed.ts",
     "check:malicious": "node scripts/check-malicious-code.mjs",
-    "prebuild": "npm run check:malicious",
-    "copy-files": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/copy-files.ts",
-    "copy-files:apply": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/copy-files.ts --apply"
+    "prebuild": "npm run check:malicious"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1195.0",
