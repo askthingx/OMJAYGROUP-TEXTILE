@@ -10,6 +10,7 @@
  */
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { Client } from 'pg';
+import { bucketKey } from '../src/lib/r2-key';
 
 function need(name: string) {
   const value = process.env[name]?.trim();
@@ -63,15 +64,15 @@ async function main() {
         if (!old) continue;
         const key = newKey(old);
         if (!key) { missing.push(`${design.design_no}: unknown path ${old}`); complete = false; continue; }
-        if ((await size(to, key)) !== null) { counts.alreadyThere++; next[part] = key; continue; }
+        if ((await size(to, bucketKey(key))) !== null) { counts.alreadyThere++; next[part] = key; continue; }
         const length = await size(from, old);
         if (length === null) { missing.push(`${design.design_no}: ${part} is not in the old bucket`); complete = false; continue; }
         counts.toCopy++;
         if (!apply) continue;
         const file = await from.client.send(new GetObjectCommand({ Bucket: from.name, Key: old }));
         const body = Buffer.from(await file.Body!.transformToByteArray());
-        await to.client.send(new PutObjectCommand({ Bucket: to.name, Key: key, Body: body, ContentType: file.ContentType }));
-        if ((await size(to, key)) !== length) { missing.push(`${design.design_no}: ${part} did not copy fully`); complete = false; continue; }
+        await to.client.send(new PutObjectCommand({ Bucket: to.name, Key: bucketKey(key), Body: body, ContentType: file.ContentType }));
+        if ((await size(to, bucketKey(key))) !== length) { missing.push(`${design.design_no}: ${part} did not copy fully`); complete = false; continue; }
         counts.copied++;
         next[part] = key;
       }
