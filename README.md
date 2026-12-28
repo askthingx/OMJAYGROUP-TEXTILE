@@ -42,6 +42,61 @@ The container also runs the seed on every start. An existing super admin and pas
 
 `deploy.sh` does the same with PM2 instead. Use only one of them at a time.
 
+## Database backup
+
+Code in `scripts/backup/`. It backs up the database only (not the uploaded files), encrypted, to a Cloudflare R2
+bucket.
+
+| Backup | When | Kept |
+|---|---|---|
+| Daily | 23:00 India time (the `backup` service of Docker) | newest 7 days |
+| Restart | each start of the app container, before the SQL files run | only the latest |
+
+```
+backup/7_days_backup/bkp_<database>/bkp_<database>_YYYY-MM-DD_HH:MM:SS-IST.dump.enc
+backup/restart_backup/bkp_<database>/bkp_<database>_YYYY-MM-DD_HH:MM:SS-IST.dump.enc   (only the newest)
+```
+
+- Settings are the `BKP_` lines of `.env.example`. With no R2 settings nothing is backed up. With R2 set,
+  `BKP_PASSWORD` is required. **Keep the password outside the server too.**
+- A file is uploaded only after it opens to exactly the dumped data, R2 verifies every byte, and a failed
+  upload is tried 3 times. The new file is then downloaded again and compared; old files are removed only
+  when it is exactly the same.
+- A restart backup is also taken when the `backup` service starts, so a server reboot is covered.
+- Every restart replaces the restart file, but never with one under half its size (delete it
+  in R2 if the database really became that small).
+- If the server was off at 23:00, the backup is made when it is back. A failed one is tried again every hour.
+- A failure shows only in the logs (`docker compose logs backup web`). No email is sent. Set
+  `BKP_MONITOR_URL` to be warned when a night is missing.
+
+### By hand
+
+Needs `pg_dump` and `pg_restore` (PATH or `BKP_PG_BIN`), of the server's version or newer.
+
+```bash
+npm run bkp:daily
+npm run bkp:restart
+npm run bkp:list
+npm run bkp:restore -- 2026-12-28 restored_db    # a daily file
+npm run bkp:restore -- latest restored_db        # the restart file
+```
+
+With Docker put `docker compose run --rm backup` in front, for example
+`docker compose run --rm backup npm run bkp:list`.
+
+Restore always makes a **new** database and refuses a name that exists, so the live one is not touched.
+Check it, then point `DATABASE_URL` at it. Try a restore once before you rely on the backups.
+
+A restart backup also runs before every `npm run dev` and `npm start`.
+
+With PM2 (`deploy.sh`) the server itself needs `pg_dump` and `pg_restore` (package `postgresql-client-19`). PM2 gets
+the restart backup through `npm start`, but **no daily backup** until the scheduler runs too:
+
+```bash
+pm2 start npm --name backup-omjay-textile -- exec -- tsx --env-file-if-exists=.env scripts/backup/cli.ts scheduler
+pm2 save
+```
+
 ## Documentation
 
 | File | Purpose |

@@ -1,13 +1,14 @@
 {
   "name": "om-jay-creation",
+  "bkpName": "OMJAYGROUP-TEXTILE",
   "version": "0.1.0",
   "private": true,
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "predev": "npm run migrate && (npm run seed || echo Seed failed, see the error above.)",
-    "prestart": "npm run migrate && (npm run seed || echo Seed failed, see the error above.)",
+    "predev": "(npm run bkp:restart || echo Restart backup failed, see the error above.) && npm run migrate && (npm run seed || echo Seed failed, see the error above.)",
+    "prestart": "(npm run bkp:restart || echo Restart backup failed, see the error above.) && npm run migrate && (npm run seed || echo Seed failed, see the error above.)",
     "migrate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/migrate.ts",
     "dev": "node scripts/dev.mjs",
     "build": "next build",
@@ -17,6 +18,10 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/seed.ts",
     "check:malicious": "node scripts/check-malicious-code.mjs",
+    "bkp:daily": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/backup/cli.ts daily",
+    "bkp:restart": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/backup/cli.ts restart",
+    "bkp:list": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/backup/cli.ts list",
+    "bkp:restore": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/backup/cli.ts restore",
     "prebuild": "npm run check:malicious"
   },
   "dependencies": {
