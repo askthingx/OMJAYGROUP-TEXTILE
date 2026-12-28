@@ -47,7 +47,7 @@ export function names(url: string, prefix = '', name = '') {
   return {
     base,
     folder: (kind: Kind) => [...root, kind === 'daily' ? '7_days_backup' : 'restart_backup', base].join('/'),
-    file: (date: string, time: string) => `${base}_${date}_${time}-IST.dump.enc`,
+    file: (date: string, time: string) => `${base}_${date}_${time}-IST.dump`,
   };
 }
 
@@ -55,8 +55,7 @@ export function names(url: string, prefix = '', name = '') {
 export function dateOf(file: string, base: string) {
   if (!file.startsWith(`${base}_`)) return null;
   const rest = file.slice(base.length + 1);
-  if (rest === 'latest.dump.enc') return ''; // the name used before times were added
-  return /^(\d{4}-\d{2}-\d{2})(_\d{2}[-:]\d{2}[-:]\d{2}-IST)?\.dump\.enc$/.exec(rest)?.[1] ?? null;
+  return /^(\d{4}-\d{2}-\d{2})(_\d{2}:\d{2}:\d{2}-IST)?\.dump$/.exec(rest)?.[1] ?? null;
 }
 
 /** Newest first by date and time in the name. Other files are left out. */
@@ -94,10 +93,8 @@ export function readConfig(env: Record<string, string | undefined> = process.env
     return null;
   }
   if (!Object.values(r2).every(Boolean)) throw new Error('R2 is half set: BKP_R2_ACCOUNT_ID (or BKP_R2_ENDPOINT), BKP_R2_ACCESS_KEY_ID, BKP_R2_SECRET_ACCESS_KEY and BKP_R2_BUCKET are all needed.');
-  const password = env.BKP_PASSWORD || '';
-  if (!password) throw new Error('BKP_PASSWORD is empty. Nothing is uploaded without encryption.');
   if (!env.DATABASE_URL) throw new Error('DATABASE_URL is not set.');
-  return { databaseUrl: env.DATABASE_URL, password, r2, prefix: get('PREFIX') || 'backup', name: appName(), monitorUrl: get('MONITOR_URL') };
+  return { databaseUrl: env.DATABASE_URL, r2, prefix: get('PREFIX') || 'backup', name: appName(), monitorUrl: get('MONITOR_URL') };
 }
 
 export type Config = NonNullable<ReturnType<typeof readConfig>>;

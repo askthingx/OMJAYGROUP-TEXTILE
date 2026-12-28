@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Client, escapeIdentifier } from 'pg';
 import { dateOf, expired, istDate, istTime, names, newestFirst, type Config, type Kind } from './config';
-import { decryptFile, encryptFile } from './crypto';
 import { connection, dump, lock, run, withTempFolder } from './postgres';
 import { storages, type Storage, type Stored } from './storage';
 
@@ -67,26 +66,21 @@ export async function backup(config: Config, kind: Kind, slot?: number) {
 
     if (targets.length) {
       await withTempFolder(async (temp) => {
-        const plain = join(temp, 'database.dump');
         // The local copy has a plain name: Windows cannot hold the ":" of the stored one.
-        const sealed = join(temp, 'database.dump.enc');
-        await dump(config.databaseUrl, plain);
-        await encryptFile(plain, sealed, config.password);
-        // Nothing is uploaded, so nothing old is replaced, unless the sealed file opens to exactly the dump.
-        const opened = join(temp, 'opened.dump');
-        await decryptFile(sealed, opened, config.password);
-        if (await hash(opened) !== await hash(plain)) throw new Error('The encrypted file does not open to the same data. Nothing was uploaded.');
-        const { size } = statSync(sealed);
+        // dump() also checks that PostgreSQL can read the file.
+        const file = join(temp, 'database.dump');
+        await dump(config.databaseUrl, file);
+        const { size } = statSync(file);
         await Promise.all(targets.map(async ({ storage, previous }) => {
           try {
             if (kind === 'restart' && previous && size < previous.size / 2) {
               throw new Error(`The new file (${size} bytes) is under half of the kept one (${previous.size} bytes), so it was NOT replaced. If that is right, delete ${folder}/${previous.name} there.`);
             }
             await retry(storage.label, async () => {
-              await storage.put(folder, name, sealed);
+              await storage.put(folder, name, file);
               // Read back what is really stored. The older backups go only after it is exactly what was sent.
               const stored = join(temp, `stored-${storage.label}`);
-              if (await storage.get(folder, name, stored) && await hash(stored) === await hash(sealed)) return;
+              if (await storage.get(folder, name, stored) && await hash(stored) === await hash(file)) return;
               await storage.remove(folder, name);
               throw new Error('The stored file is not the one that was sent. It was removed and the old one kept.');
             });
@@ -132,24 +126,19 @@ export async function list(config: Config) {
 export async function restore(config: Config, which: string, database: string) {
   // `which` can also be a backup file on this computer, for example one downloaded from R2.
   const local = existsSync(which);
-  if (!local && which !== 'latest' && !/^\d{4}-\d{2}-\d{2}$/.test(which)) throw new Error('Give a date (YYYY-MM-DD), "latest" or the path of a downloaded .dump.enc file.');
+  if (!local && which !== 'latest' && !/^\d{4}-\d{2}-\d{2}$/.test(which)) throw new Error('Give a date (YYYY-MM-DD), "latest" or the path of a downloaded .dump file.');
   const { base, folder: folderOf } = names(config.databaseUrl, config.prefix, config.name);
   const folder = folderOf(which === 'latest' ? 'restart' : 'daily');
   await withTempFolder(async (temp) => {
-    const sealed = join(temp, 'database.dump.enc');
-    const plain = join(temp, 'database.dump');
-    let found = false;
-    if (local) {
-      await decryptFile(which, plain, config.password);
-      console.log(`Taken from the file ${which}.`);
-      found = true;
-    }
+    let plain = which;
+    let found = local;
+    if (local) console.log(`Taken from the file ${which}.`);
     for (const storage of local ? [] : storages(config)) {
       try {
         const files = newestFirst((await storage.list(folder)).map((f) => f.name), base);
         const name = files.find((f) => which === 'latest' || dateOf(f, base) === which);
-        if (!name || !(await storage.get(folder, name, sealed))) continue;
-        await decryptFile(sealed, plain, config.password);
+        plain = join(temp, 'database.dump');
+        if (!name || !(await storage.get(folder, name, plain))) continue;
         console.log(`Taken from ${storage.label}.`);
         found = true;
         break;
