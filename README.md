@@ -53,13 +53,13 @@ bucket.
 | Restart | each start of the app container, before the SQL files run | only the latest |
 
 ```
-backup/7_days_backup/bkp_<database>/bkp_<database>_YYYY-MM-DD_HH:MM:SS-IST.dump.enc
-backup/restart_backup/bkp_<database>/bkp_<database>_YYYY-MM-DD_HH:MM:SS-IST.dump.enc   (only the newest)
+backup/7_days_backup/bkp_<database>/bkp_<database>_YYYY-MM-DD_HH:MM:SS-IST.dump
+backup/restart_backup/bkp_<database>/bkp_<database>_YYYY-MM-DD_HH:MM:SS-IST.dump   (only the newest)
 ```
 
-- Settings are the `BKP_` lines of `.env.example`. With no R2 settings nothing is backed up. With R2 set,
-  `BKP_PASSWORD` is required. **Keep the password outside the server too.**
-- A file is uploaded only after it opens to exactly the dumped data, R2 verifies every byte, and a failed
+- Settings are the `BKP_` lines of `.env.example`. With no R2 settings nothing is backed up. The files are **not encrypted**: keep the bucket private,
+  and give its token access to this bucket only.
+- A file is uploaded only after PostgreSQL can read it, R2 verifies every byte, and a failed
   upload is tried 3 times. The new file is then downloaded again and compared; old files are removed only
   when it is exactly the same.
 - A restart backup is also taken when the `backup` service starts, so a server reboot is covered.
