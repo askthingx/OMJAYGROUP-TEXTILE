@@ -12,13 +12,30 @@ services:
     environment:
       PORT: ${PORT:-3001}
     init: true
-    restart: unless-stopped
+    # A crashing app is retried 5 times, then left stopped. Docker does not start it again after a server reboot.
+    restart: on-failure:5
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/login').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 6
-      start_period: 20s
+      # The restart backup runs first and may take up to 5 minutes.
+      start_period: 360s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # The daily 23:00 (India) database backup, see scripts/backup. Same image; it runs no SQL files and no app.
+  backup:
+    image: omjay-textile
+    pull_policy: never
+    command: ["node_modules/.bin/tsx", "scripts/backup/cli.ts", "scheduler"]
+    network_mode: host
+    env_file: .env
+    init: true
+    restart: unless-stopped
     logging:
       driver: json-file
       options:
