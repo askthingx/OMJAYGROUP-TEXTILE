@@ -623,6 +623,20 @@ const en = {
   dbDaysTitle: 'How many days of work to show',
   editLabel: 'Edit label',
   deleteLabelHint: 'It is taken off every challan.',
+  rpDesignNo: 'Design no.',
+  jrTitle: 'Job work report',
+  jrWork: 'Work',
+  jrOverdue: 'Overdue',
+  jrNoData: 'No job work for this person in these dates.',
+  dlReady: 'Ready for delivery',
+  dlToday: 'Today',
+  dlYesterday: 'Yesterday',
+  dlTitle: 'Delivery history',
+  dlAllDays: 'All days',
+  dlNoData: 'No deliveries for these dates.',
+  dbNoRate: 'No rate',
+  dlOneDay: 'One day',
+  dbRatedOf: 'rate on {a} of {b} pieces',
 };
 
 export type WorkKey = keyof typeof en;
@@ -1057,6 +1071,20 @@ const gu: Dict = {
   dbDaysTitle: 'કેટલા દિવસનું કામ બતાવવું',
   editLabel: 'લેબલમાં ફેરફાર',
   deleteLabelHint: 'તે બધા ચલણમાંથી હટશે.',
+  rpDesignNo: 'ડિઝાઇન નં.',
+  jrTitle: 'જોબ વર્ક રિપોર્ટ',
+  jrWork: 'કામ',
+  jrOverdue: 'મુદત વીતી',
+  jrNoData: 'આ તારીખોમાં આ વ્યક્તિનું કોઈ જોબ વર્ક નથી.',
+  dlReady: 'ડિલિવરી માટે તૈયાર',
+  dlToday: 'આજે',
+  dlYesterday: 'ગઈકાલે',
+  dlTitle: 'ડિલિવરી ઇતિહાસ',
+  dlAllDays: 'બધા દિવસ',
+  dlNoData: 'આ તારીખોમાં કોઈ ડિલિવરી નથી.',
+  dbNoRate: 'ભાવ નથી',
+  dlOneDay: 'એક દિવસ',
+  dbRatedOf: '{b} માંથી {a} પીસ પર ભાવ',
 };
 
 const hi: Dict = {
@@ -1488,6 +1516,20 @@ const hi: Dict = {
   dbDaysTitle: 'कितने दिन का काम दिखाना है',
   editLabel: 'लेबल बदलें',
   deleteLabelHint: 'यह सभी चालान से हट जाएगा।',
+  rpDesignNo: 'डिज़ाइन नं.',
+  jrTitle: 'जॉब वर्क रिपोर्ट',
+  jrWork: 'काम',
+  jrOverdue: 'समय पार',
+  jrNoData: 'इन तारीखों में इस व्यक्ति का कोई जॉब वर्क नहीं।',
+  dlReady: 'डिलीवरी के लिए तैयार',
+  dlToday: 'आज',
+  dlYesterday: 'कल',
+  dlTitle: 'डिलीवरी इतिहास',
+  dlAllDays: 'सभी दिन',
+  dlNoData: 'इन तारीखों में कोई डिलीवरी नहीं।',
+  dbNoRate: 'रेट नहीं',
+  dlOneDay: 'एक दिन',
+  dbRatedOf: '{b} में से {a} पीस पर रेट',
 };
 
 export const WORK_DICTS: Record<Language, Dict> = { en, gu, hi };

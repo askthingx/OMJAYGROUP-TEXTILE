@@ -74,6 +74,7 @@ export function DateRangePicker({
     longRanges = false,
     iconOnly = false,
     fullMonth = false,
+    oneDayLabel,
 }: {
     startDate: string;
     endDate: string;
@@ -93,6 +94,8 @@ export function DateRangePicker({
     iconOnly?: boolean;
     /** "This Month" runs to the last day of the month (1–31), not just to today. Off by default so other screens are unchanged. */
     fullMonth?: boolean;
+    /** When given, the panel has one extra date box with this label, for picking a single day. */
+    oneDayLabel?: string;
 }) {
     const presets = longRanges ? [...PRESETS.slice(0, -1), ...LONG_PRESETS, PRESETS[PRESETS.length - 1]] : PRESETS;
     const sm = size === 'sm';
@@ -155,6 +158,12 @@ export function DateRangePicker({
         const r = computePreset(key, fullMonth);
         if (r) { setDraftStart(r.start); setDraftEnd(r.end); }
         setDraftPresetKey(key);
+    };
+
+    const pickOneDay = (day: string) => {
+        setDraftStart(day);
+        setDraftEnd(day);
+        setDraftPresetKey(null);
     };
 
     const apply = () => {
@@ -223,11 +232,22 @@ export function DateRangePicker({
             </div>
 
             <div className={cn('border-t', sm ? 'mt-1.5 space-y-1.5 pt-1.5' : 'mt-2 space-y-2 pt-2')}>
+                {oneDayLabel && (
+                    <label className={cn('flex items-center gap-2', sm ? 'text-[11px]' : 'text-xs')}>
+                        <span className="shrink-0 text-muted-foreground">{oneDayLabel}</span>
+                        <input
+                            type="date"
+                            value={draftStart === draftEnd ? draftStart : ''}
+                            onChange={(e) => pickOneDay(e.target.value)}
+                            className={cn('min-w-0 flex-1 rounded-md border bg-background', sm ? 'h-7 px-1 text-[11px]' : 'h-9 px-2 text-sm')}
+                        />
+                    </label>
+                )}
                 <div className={cn(sm ? 'flex items-center gap-1' : 'grid grid-cols-1 gap-2 min-[380px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] min-[380px]:items-center')}>
                     <input
                         type="date"
                         value={draftStart}
-                        max={draftEnd || undefined}
+                        max={oneDayLabel ? undefined : draftEnd || undefined}
                         onChange={(e) => { setDraftStart(e.target.value); setDraftPresetKey(null); }}
                         className={cn(
                             'min-w-0 flex-1 rounded-md border bg-background',
@@ -238,7 +258,7 @@ export function DateRangePicker({
                     <input
                         type="date"
                         value={draftEnd}
-                        min={draftStart || undefined}
+                        min={oneDayLabel ? undefined : draftStart || undefined}
                         onChange={(e) => { setDraftEnd(e.target.value); setDraftPresetKey(null); }}
                         className={cn(
                             'min-w-0 flex-1 rounded-md border bg-background',

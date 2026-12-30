@@ -22,6 +22,7 @@ import { ChallanCard, type ChallanAction } from './challan-card';
 import { ChallanFormDialog } from './challan-form-dialog';
 import { ChallanTable } from './challan-table';
 import { ConfirmDelete } from './confirm-delete';
+import { DeliveredSummary, DeliveryHistoryDialog } from './delivery-history';
 import { HistoryDialog } from './history-dialog';
 import { PartyFilter } from './party-filter';
 import { SortPicker, type SortField, type SortState } from './sort-picker';
@@ -89,6 +90,8 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
   const [toDelete, setToDelete] = useState<Challan | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [showDelivered, setShowDelivered] = useState(false);
+  /** The day the delivery history opens on; null = closed. */
+  const [historyDay, setHistoryDay] = useState<string | null>(null);
   /** Party filter: 'all' or a party id (only parties that have a challan in the range are offered). */
   const [partyIds, setPartyIds] = useState<string[]>([]);
   // Sort: remembered per device, like the theme / text-size toggles (read after mount, SSR-safe).
@@ -319,7 +322,7 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
             {/* Core + Refinish share one row (split in half on desktop); they stack on phones. */}
             <div className={stats.refinish ? 'mt-2.5 grid items-stretch gap-2 md:mt-3 md:grid-cols-2' : 'mt-2.5 md:mt-3'}>
             <div
-              className="tx-glass t-shadow flex h-full flex-wrap items-center gap-x-5 gap-y-3 rounded-[20px] p-3.5 md:gap-x-7 md:p-5"
+              className="tx-glass t-shadow flex h-full flex-wrap items-center gap-x-5 gap-y-3 rounded-[20px] p-3.5 md:p-5"
               style={{ backgroundImage: 'radial-gradient(600px 180px at 12% 0%, color-mix(in oklch, var(--tx-va) 16%, transparent), transparent 70%)' }}
             >
               <span
@@ -349,7 +352,7 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
                       <DeliveryIcon className="h-[18px] w-[18px]" />
                     </span>
                     <span className="block">
-                      <span className="block text-[length:var(--tx-fs-10,10px)] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{deliveryTile.name}</span>
+                      <span className="block text-[length:var(--tx-fs-10,10px)] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{t('dlReady')}</span>
                       <span className="mt-0.5 block text-[22px] font-bold leading-none md:text-[26px]" style={{ color: deliveryTile.color }}><CountUp value={deliveryCounts.pieces} /></span>
                       <span className="mt-1 block text-[9.5px] text-muted-foreground">{t('pieces')} · {deliveryCounts.challans}</span>
                     </span>
@@ -357,9 +360,11 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
                 </>
               )}
 
-              {/* Stage mix of the in-factory work — each segment in its stage colour. */}
+              <DeliveredSummary refreshToken={`${reloadKey}-${version}`} onOpen={setHistoryDay} />
+
+              {/* Stage mix of the in-factory work — each segment in its stage colour. It fills the space left on the right. */}
               {inHousePieces > 0 && (
-                <div className="ml-auto hidden min-w-[150px] max-w-[230px] flex-1 md:block">
+                <div className="ml-auto hidden min-w-12 flex-1 md:block">
                   <div className="flex h-2 overflow-hidden rounded-full" style={{ backgroundColor: 'var(--tx-track)' }}>
                     {inHouseTiles.map((seg) => {
                       const p = stats.stages[seg.id]?.pieces ?? 0;
@@ -454,6 +459,8 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
         onClose={() => setAction(null)}
         onSubmit={submitAction}
       />
+
+      {historyDay && <DeliveryHistoryDialog initialDay={historyDay} onClose={() => setHistoryDay(null)} />}
 
       <HistoryDialog
         open={!!historyOf} onClose={() => setHistoryOf(null)} kind="challan" stepNo={historyOf?.stepNo ?? null}

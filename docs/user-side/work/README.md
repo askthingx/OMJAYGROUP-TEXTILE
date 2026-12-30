@@ -11,6 +11,16 @@
 A person with only step rights opens straight into their own station. Excel import exists for
 clients and designs; the client report (PDF) needs "View client report".
 
+## Reports
+
+| Report | Where | Who | What |
+|---|---|---|---|
+| Client report | Masters → Client | "View client report" | challans with design numbers, pieces, amount, status; PDF |
+| Job work report | Masters → Jobwork | "View client report" | work sent to one person (by sent date): pending, received, overdue; PDF |
+| Delivery history | Overview → Delivered (Today / Yesterday) | challan view | pieces marked Delivered, day by day; search, sort by any column, one day, a date range or all; PDF |
+
+PDF headings are English, and the PDF font draws English letters only.
+
 ## Rules
 
 - A challan design moves one step at a time; "All" moves every design at the slowest step.

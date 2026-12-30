@@ -18,6 +18,10 @@ import { EmptyState } from './ui-bits';
 const fmtDay = (d: Date) => format(d, 'yyyy-MM-dd');
 const num = (n: number) => n.toLocaleString('en-IN');
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+/** "D-101", or "D-101 (50), D-102 (30)" when the challan has several designs. */
+const designsLabel = (designs: ReportOrder['designs']) => (designs.length === 1
+  ? designs[0].design_no
+  : designs.map((design) => `${design.design_no} (${num(design.pieces)})`).join(', '));
 
 /**
  * Per-client business report: pick a date range, see what we worked for this one client — orders,
@@ -38,7 +42,7 @@ export function ClientReportDialog({ party, onClose }: {
   // What the downloaded PDF includes (chosen in the Download popover; on-screen always shows everything).
   const [pickOpen, setPickOpen] = useState(false);
   const [sections, setSections] = useState({ summary: true, byDesign: true, orders: true, returns: true });
-  const [orderCols, setOrderCols] = useState({ date: true, pieces: true, amount: true, status: true });
+  const [orderCols, setOrderCols] = useState({ designs: true, date: true, pieces: true, amount: true, status: true });
   const [designCols, setDesignCols] = useState({ orders: true, pieces: true, amount: true });
 
   const partyId = party?.id;
@@ -80,6 +84,7 @@ export function ClientReportDialog({ party, onClose }: {
       byDesign: report.byDesign,
       orders: report.orders.map((o) => ({
         challan_no: o.challan_no,
+        designs: designsLabel(o.designs),
         date: format(new Date(o.challan_date), 'd MMM yyyy'),
         pieces: o.pieces,
         amount: o.amount,
@@ -137,6 +142,7 @@ export function ClientReportDialog({ party, onClose }: {
                 <>
                   <p className="mt-2 px-2 pb-1 text-[length:var(--tx-fs-11,11px)] font-semibold uppercase tracking-wide text-muted-foreground">{t('rpOrderList')}</p>
                   <div className="space-y-0.5">
+                    <CheckRow on={orderCols.designs} onToggle={() => setOrderCols((c) => ({ ...c, designs: !c.designs }))}>{t('rpDesignNo')}</CheckRow>
                     <CheckRow on={orderCols.date} onToggle={() => setOrderCols((c) => ({ ...c, date: !c.date }))}>{t('challanDate')}</CheckRow>
                     <CheckRow on={orderCols.pieces} onToggle={() => setOrderCols((c) => ({ ...c, pieces: !c.pieces }))}>{t('sortPieces')}</CheckRow>
                     {money && <CheckRow on={orderCols.amount} onToggle={() => setOrderCols((c) => ({ ...c, amount: !c.amount }))}>{t('amount')}</CheckRow>}
@@ -224,6 +230,7 @@ export function ClientReportDialog({ party, onClose }: {
                     <thead className="text-[length:var(--tx-fs-11,11px)] uppercase tracking-wide text-muted-foreground">
                       <tr>
                         <th className="py-1 pr-2 text-left font-medium">{t('challan')}</th>
+                        <th className="px-2 py-1 text-left font-medium">{t('rpDesignNo')}</th>
                         <th className="px-2 py-1 text-left font-medium">{t('challanDate')}</th>
                         <th className="px-2 py-1 text-right font-medium">{t('sortPieces')}</th>
                         {money && <th className="px-2 py-1 text-right font-medium">{t('amount')}</th>}
@@ -234,6 +241,7 @@ export function ClientReportDialog({ party, onClose }: {
                       {report.orders.map((o) => (
                         <tr key={o.id} className="border-t border-border">
                           <td className="py-1.5 pr-2 font-medium [overflow-wrap:anywhere]">{o.challan_no}</td>
+                          <td className="px-2 py-1.5 [overflow-wrap:anywhere]">{designsLabel(o.designs)}</td>
                           <td className="whitespace-nowrap px-2 py-1.5 text-muted-foreground">{format(new Date(o.challan_date), 'd MMM yyyy')}</td>
                           <td className="px-2 py-1.5 text-right tabular-nums">{num(o.pieces)}</td>
                           {money && <td className="px-2 py-1.5 text-right tabular-nums">{o.amount === null ? '—' : inr(o.amount)}</td>}
