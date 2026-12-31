@@ -8,9 +8,9 @@ import { pageNumbers } from '../src/lib/pagination';
 
 const on = (day: string) => new Date(`${day}T12:00:00`);
 
-test('the default is the whole current year, and moves to the next year', () => {
-  assert.deepEqual(resolveChoice(DEFAULT_CHOICE, on('2026-12-31')), { start: '2026-01-01', end: '2026-12-31' });
-  assert.deepEqual(resolveChoice(DEFAULT_CHOICE, on('2027-01-01')), { start: '2027-01-01', end: '2027-12-31' });
+test('the default is the last 1 year up to today, and moves with the date', () => {
+  assert.deepEqual(resolveChoice(DEFAULT_CHOICE, on('2026-12-31')), { start: '2025-12-31', end: '2026-12-31' });
+  assert.deepEqual(resolveChoice(DEFAULT_CHOICE, on('2027-03-15')), { start: '2026-03-15', end: '2027-03-15' });
 });
 
 test('a saved preset moves with the date, a custom range does not', () => {
@@ -21,7 +21,7 @@ test('a saved preset moves with the date, a custom range does not', () => {
 });
 
 test('a damaged saved choice falls back to the default', () => {
-  for (const bad of [null, 'x', {}, { preset: 'nope' }, { preset: 'custom', start: '1-1-26', end: '2026-01-02' }]) {
+  for (const bad of [null, 'x', {}, { preset: 'nope' }, { preset: 'this_year' }, { preset: 'custom', start: '1-1-26', end: '2026-01-02' }]) {
     assert.deepEqual(parseChoice(bad), DEFAULT_CHOICE);
   }
 });
