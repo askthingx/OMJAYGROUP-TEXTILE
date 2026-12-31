@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { format, subDays } from 'date-fns';
 import { ArrowDown, ArrowUp, ArrowUpDown, Download, Loader2, Search, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { apiFetch, errMsg } from '@/lib/api-client';
@@ -13,11 +12,10 @@ import { WORK_DICTS } from '@/lib/i18n';
 import { downloadTablePdf } from '@/lib/table-pdf';
 import { cn } from '@/lib/utils';
 import type { DeliveryLine } from '@/services/delivery-history.service';
+import { DayPicker } from './day-picker';
 import { useApp } from './provider';
 import { EmptyState } from './ui-bits';
 
-/** Early enough to be before the first delivery ever recorded. */
-const ALL_TIME_START = '2000-01-01';
 const showDay = (day: string) => format(new Date(day), 'd MMM yyyy');
 const showNumber = (value: number) => value.toLocaleString('en-IN');
 const sumPieces = (lines: DeliveryLine[]) => lines.reduce((total, line) => total + line.pieces, 0);
@@ -50,18 +48,27 @@ export function DeliveredSummary({ refreshToken, onOpen }: {
   return (
     <div className="md:self-stretch md:border-l md:border-[var(--tx-stroke-2)] md:pl-5">
       <span className="block text-[length:var(--tx-fs-10,10px)] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{t('rpDelivered')}</span>
-      <div className="mt-0.5 flex gap-2">
-        {days.map(({ day, label }) => (
-          <button
-            key={label} type="button" onClick={() => onOpen(day)}
-            className="rounded-lg border border-border px-2.5 py-1 text-left transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="block text-[18px] font-bold leading-none tabular-nums md:text-[20px]">
-              {lines ? showNumber(sumPieces(lines.filter((line) => line.day === day))) : '—'}
-            </span>
-            <span className="mt-1 block text-[9.5px] text-muted-foreground">{label}</span>
-          </button>
-        ))}
+      {/* Today stands up and is highlighted; yesterday stays small beside it. */}
+      <div className="mt-1.5 flex items-end gap-2">
+        {days.map(({ day, label }, index) => {
+          const isToday = index === 0;
+          return (
+            <button
+              key={label} type="button" onClick={() => onOpen(day)}
+              className={cn(
+                'rounded-lg border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                isToday
+                  ? '-translate-y-0.5 border-(--tx-deliv) bg-(--tx-deliv)/10 px-3.5 py-2 shadow-md hover:-translate-y-1'
+                  : 'border-border px-2 py-1 hover:bg-accent',
+              )}
+            >
+              <span className={cn('block font-bold leading-none tabular-nums', isToday ? 'text-[24px] text-(--tx-deliv) md:text-[28px]' : 'text-[14px]')}>
+                {lines ? showNumber(sumPieces(lines.filter((line) => line.day === day))) : '—'}
+              </span>
+              <span className={cn('mt-1 block', isToday ? 'text-[11px] font-semibold' : 'text-[9.5px] text-muted-foreground')}>{label}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -111,10 +118,9 @@ function SortHeading({ column, sort, onSort }: { column: (typeof COLUMNS)[number
   );
 }
 
-/** Delivery history: one day, a date range or all of it, with search, sorting by any column and PDF. */
+/** Delivery history: one day or a date range, with search, sorting by any column and PDF. */
 export function DeliveryHistoryDialog({ initialDay, onClose }: { initialDay: string; onClose: () => void }) {
   const { t, companyName } = useApp();
-  // Empty dates mean "all".
   const [range, setRange] = useState({ start: initialDay, end: initialDay });
   const [searchText, setSearchText] = useState('');
   const [sort, setSort] = useState<LineSort>({ key: 'date', dir: 'desc' });
@@ -127,7 +133,7 @@ export function DeliveryHistoryDialog({ initialDay, onClose }: { initialDay: str
     setLines(null);
     setErrorText(null);
     try {
-      const loaded = await fetchDeliveries(range.start || ALL_TIME_START, range.end || istToday());
+      const loaded = await fetchDeliveries(range.start, range.end);
       if (requestNumber === latestRequest.current) setLines(loaded.lines);
     } catch (error) {
       if (requestNumber === latestRequest.current) setErrorText(errMsg(error, t('failed')));
@@ -167,11 +173,7 @@ export function DeliveryHistoryDialog({ initialDay, onClose }: { initialDay: str
         </DialogHeader>
 
         <div className="flex flex-wrap items-center gap-2">
-          <DateRangePicker
-            startDate={range.start} endDate={range.end} align="left" longRanges size="sm"
-            oneDayLabel={t('dlOneDay')} allLabel={t('dlAllDays')} onClear={() => setRange({ start: '', end: '' })}
-            onApply={(start, end) => setRange({ start, end })}
-          />
+          <DayPicker start={range.start} end={range.end} onChange={(start, end) => setRange({ start, end })} />
           <Button size="sm" variant="outline" className="ml-auto gap-1.5" disabled={shownLines.length === 0} onClick={downloadPdf}>
             <Download className="h-4 w-4" />{t('rpExportPdf')}
           </Button>

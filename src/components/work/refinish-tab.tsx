@@ -24,7 +24,7 @@ import { ChallanAge } from './challan-age';
 import { DesignStrip } from './design-strip';
 import { HistoryDialog } from './history-dialog';
 import { PartyFilter } from './party-filter';
-import { SortPicker, type SortField, type SortState } from './sort-picker';
+import { SortHeading, SortPicker, type SortField, type SortState } from './sort-picker';
 import { StepDialog } from './step-dialog';
 import { RefinishStatus, RefinishMoveScope, REFINISH_ORDER, REFINISH_LABEL, REFINISH_NEXT_LABEL, moveFrom, type RefinishMove } from './refinish-status';
 import { RefinishFormDialog, type RefinishFormMode } from './refinish-form-dialog';
@@ -139,6 +139,10 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
         case 'refinish': r = cmpNo(a.refinish_no, b.refinish_no); break;
         case 'client': r = a.party.name.localeCompare(b.party.name, undefined, { sensitivity: 'base' }) || cmpNo(a.refinish_no, b.refinish_no); break;
         case 'pieces': r = (a.total_pieces - b.total_pieces) || cmpNo(a.refinish_no, b.refinish_no); break;
+        case 'challan': r = cmpNo(a.challan.challan_no, b.challan.challan_no) || cmpNo(a.refinish_no, b.refinish_no); break;
+        case 'design': r = cmpNo(a.items[0]?.design_no ?? '', b.items[0]?.design_no ?? '') || cmpNo(a.refinish_no, b.refinish_no); break;
+        case 'notes': r = cmpNo(a.notes ?? '', b.notes ?? '') || cmpNo(a.refinish_no, b.refinish_no); break;
+        case 'status': r = (REFINISH_ORDER.indexOf(a.status) - REFINISH_ORDER.indexOf(b.status)) || cmpNo(a.refinish_no, b.refinish_no); break;
         case 'date':
         default: r = (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0) || cmpNo(a.refinish_no, b.refinish_no); break;
       }
@@ -151,6 +155,10 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
     { key: 'refinish', label: t('refinish'), defaultDir: 'asc' },
     { key: 'client', label: t('party'), defaultDir: 'asc' },
     { key: 'pieces', label: t('sortPieces'), defaultDir: 'desc' },
+    { key: 'challan', label: t('challan'), defaultDir: 'asc' },
+    { key: 'design', label: t('designs'), defaultDir: 'asc' },
+    { key: 'status', label: t('status'), defaultDir: 'asc' },
+    { key: 'notes', label: t('notes'), defaultDir: 'asc' },
   ];
 
   // Keyed on the chosen ids (a new array comes with every reload), so a Do / undo does not send you back to page 1.
@@ -392,7 +400,7 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
       )}
 
       <ListSearchBar query={query} loading={loading} placeholder={t('searchRefinish')} className={BAR_MOBILE} phoneInline>
-        <SortPicker fields={sortFields} value={sort} onChange={setSort} />
+        <SortPicker fields={sortFields} value={sort} onChange={setSort} className="lg:hidden" />
         {partyOptions.length > 0 && <PartyFilter options={partyOptions} selected={activeParties} onChange={setPartyIds} />}
         <DateRangePicker longRanges size={isMobile ? 'sm' : 'default'}
           startDate={range.start} endDate={range.end} preset={preset} align="left"
@@ -434,17 +442,17 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
           </div>
 
           {/* Desktop table */}
-          <TableWrap widths={[12, 10, 12, 8, 6, 9, 12, 8, 23]} stickyHeader>
+          <TableWrap widths={[11, 10, 12, 8, 9, 9, 11, 9, 21]} stickyHeader>
             <thead className="sticky top-[var(--tx-header-h,0px)] z-10 bg-background text-[length:var(--tx-fs-11,11px)] uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-3 py-2 text-left font-medium">{t('refinish')}</th>
-                <th className="px-3 py-2 text-left font-medium">{t('party')}</th>
-                <th className="px-3 py-2 text-left font-medium">{t('challan')}</th>
-                <th className="px-3 py-2 text-left font-medium">{t('designs')}</th>
-                <th className="px-3 py-2 text-right font-medium">{t('pieces')}</th>
-                <th className="px-3 py-2 text-left font-medium">{t('notes')}</th>
-                <th className="px-3 py-2 text-center font-medium">{t('status')}</th>
-                <th className="px-3 py-2 text-left font-medium">{t('age')}</th>
+                <SortHeading sortKey="refinish" label={t('refinish')} value={sort} onChange={setSort} />
+                <SortHeading sortKey="client" label={t('party')} value={sort} onChange={setSort} />
+                <SortHeading sortKey="challan" label={t('challan')} value={sort} onChange={setSort} />
+                <SortHeading sortKey="design" label={t('designs')} value={sort} onChange={setSort} />
+                <SortHeading sortKey="pieces" label={t('pieces')} defaultDir="desc" value={sort} onChange={setSort} className="text-right" />
+                <SortHeading sortKey="notes" label={t('notes')} value={sort} onChange={setSort} />
+                <SortHeading sortKey="status" label={t('status')} value={sort} onChange={setSort} className="text-center" />
+                <SortHeading sortKey="date" label={t('age')} reversed value={sort} onChange={setSort} />
                 <th className="px-3 py-2" />
               </tr>
             </thead>

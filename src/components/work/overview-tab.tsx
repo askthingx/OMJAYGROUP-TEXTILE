@@ -1,6 +1,6 @@
 'use client';
 
-import { isFinished, stageSections, stepGroup } from '@/lib/steps';
+import { isFinished, stageRangesFor, stageSections, stepGroup } from '@/lib/steps';
 import type { StepGroup } from '@/lib/permissions';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, Hourglass, Layers, Plus, RotateCcw } from 'lucide-react';
@@ -11,10 +11,14 @@ import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { useListQuery } from '@/hooks/use-list-query';
 import { useIsMobile } from '@/hooks/use-is-mobile';
 import { usePreloadNextPages } from '@/hooks/use-preload-next-pages';
-import { paginateArray } from '@/lib/pagination';
+import { DEFAULT_PAGE_SIZE, paginateArray } from '@/lib/pagination';
+import { CATEGORIES, categoryKey } from '@/lib/categories';
+import { narrowChallan } from '@/lib/narrow-challan';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useKept } from '@/hooks/use-kept';
 import { errMsg, apiFetch } from '@/lib/api-client';
 import { sectionDef } from '@/lib/sections';
-import type { Challan } from '@/services/challan.service';
+import type { Challan, ChallanItem } from '@/services/challan.service';
 import { useApp } from './provider';
 import { useSavedRange } from './use-saved-dates';
 import { SECTION_ICON } from './process-bar';
@@ -70,14 +74,18 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
   /** Bumped by the page after it adds a challan, so this list reloads. */
   reloadKey: number;
 }) {
-  const { perms, isAdmin, t, stepName, steps: cfg, sectionName } = useApp();
+  const { user, perms, isAdmin, t, stepName, steps: cfg, sectionName } = useApp();
   const isMobile = useIsMobile();
   const compact = !isAdmin && !perms.can_view_challan;
 
-  const query = useListQuery();
+  // Search, filters and page stay while a challan is open, so Back shows the same list.
+  const keepAs = `work_challans_${user.id}`;
+  const query = useListQuery(DEFAULT_PAGE_SIZE, keepAs);
   const { page, pageSize, setTotal } = query;
   const { range, preset, setRange } = useSavedRange('challans');
-  const [stage, setStage] = useState('all');
+  const [stage, setStage] = useKept(`${keepAs}_stage`, 'all');
+  /** The category picked under the Value Add card: '' = not picked yet, 'all' = all of them. */
+  const [category, setCategory] = useKept(`${keepAs}_category`, '');
   const [rows, setRows] = useState<Challan[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -89,11 +97,11 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
   const [editing, setEditing] = useState<Challan | null>(null);
   const [toDelete, setToDelete] = useState<Challan | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [showDelivered, setShowDelivered] = useState(false);
+  const [showDelivered, setShowDelivered] = useKept(`${keepAs}_completed`, false);
   /** The day the delivery history opens on; null = closed. */
   const [historyDay, setHistoryDay] = useState<string | null>(null);
   /** Party filter: 'all' or a party id (only parties that have a challan in the range are offered). */
-  const [partyIds, setPartyIds] = useState<string[]>([]);
+  const [partyIds, setPartyIds] = useKept<string[]>(`${keepAs}_party`, []);
   // Sort: remembered per device, like the theme / text-size toggles (read after mount, SSR-safe).
   const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
   const sortLoaded = useRef(false);
@@ -127,16 +135,26 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
   // A party that has no challan in the new range any more falls back to "all".
   const activeParties = useMemo(() => partyIds.filter((id) => partyOptions.some(([pid]) => pid === id)), [partyIds, partyOptions]);
 
+  const chosenCategory = stage === 'value_add' && category && category !== 'all' ? Number(category) : null;
+  // With a stage card picked, a row shows only the designs at that stage (and of the chosen category).
+  const keep = useMemo(() => {
+    const range = stage === 'all' ? undefined : stageRangesFor(cfg)[stage];
+    if (!range) return undefined;
+    return (i: ChallanItem) => i.steps_done >= range[0] && i.steps_done <= range[1] && (chosenCategory === null || i.category === chosenCategory);
+  }, [cfg, stage, chosenCategory]);
+
   const filtered = useMemo(() => {
     const q = query.search.trim().toLowerCase();
-    const list = activeParties.length === 0 ? rows : rows.filter((c) => activeParties.includes(c.party.id));
+    const byParty = activeParties.length === 0 ? rows : rows.filter((c) => activeParties.includes(c.party.id));
+    const matching = chosenCategory === null || !keep ? byParty : byParty.filter((c) => c.items.some(keep));
+    const list = matching.map((c) => narrowChallan(c, keep));
     if (!q) return list;
     return list.filter((c) =>
       c.challan_no.toLowerCase().includes(q)
       || c.party.name.toLowerCase().includes(q)
       || c.party.mobile.includes(q)
       || c.items.some((i) => i.design_no.toLowerCase().includes(q)));
-  }, [rows, query.search, activeParties]);
+  }, [rows, query.search, activeParties, keep, chosenCategory]);
 
   // Client-side sort of the already-filtered list. Date ties break by challan number so the order
   // is always stable. The whole thing runs in the browser — no extra request.
@@ -148,6 +166,8 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
         case 'challan': r = cmpNo(a.challan_no, b.challan_no); break;
         case 'client': r = a.party.name.localeCompare(b.party.name, undefined, { sensitivity: 'base' }) || cmpNo(a.challan_no, b.challan_no); break;
         case 'pieces': r = (a.total_pieces - b.total_pieces) || cmpNo(a.challan_no, b.challan_no); break;
+        case 'design': r = cmpNo(a.items[0]?.design_no ?? '', b.items[0]?.design_no ?? '') || cmpNo(a.challan_no, b.challan_no); break;
+        case 'status': r = (a.steps_done - b.steps_done) || cmpNo(a.challan_no, b.challan_no); break;
         case 'date':
         default: r = (a.challan_date < b.challan_date ? -1 : a.challan_date > b.challan_date ? 1 : 0) || cmpNo(a.challan_no, b.challan_no); break;
       }
@@ -155,16 +175,17 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
     });
   }, [filtered, sort]);
 
+  const changeSort = (next: SortState) => { query.setPage(1); setSort(next); };
+
   const sortFields: SortField[] = [
     { key: 'date', label: t('challanDate'), defaultDir: 'asc' },
     { key: 'challan', label: t('challan'), defaultDir: 'asc' },
     { key: 'client', label: t('party'), defaultDir: 'asc' },
     { key: 'pieces', label: t('sortPieces'), defaultDir: 'desc' },
+    { key: 'design', label: t('designs'), defaultDir: 'asc' },
+    { key: 'status', label: t('status'), defaultDir: 'asc' },
   ];
 
-  // Keyed on the chosen ids (not the array, which is a new one after every reload) so a Do / undo / edit does not throw you back to page 1.
-  const partyKey = activeParties.join(',');
-  useEffect(() => { query.setPage(1); }, [query.search, partyKey, sort.key, sort.dir]); // eslint-disable-line react-hooks/exhaustive-deps
   // Load the saved sort once (after mount), then keep it in sync — never writing the default back
   // over a saved choice before we've had a chance to read it.
   useEffect(() => {
@@ -177,11 +198,12 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
   }, [sort]);
   // Deleting the last row of the last page must not leave you on a page that no longer exists.
   const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize));
-  useEffect(() => { if (page > lastPage) query.setPage(lastPage); }, [page, lastPage]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!loading && page > lastPage) query.setPage(lastPage); }, [loading, page, lastPage]); // eslint-disable-line react-hooks/exhaustive-deps
   // Drop a chosen party that has no challan in the current dates, so it does not quietly come back later.
   useEffect(() => {
+    if (loading) return;
     setPartyIds((cur) => (cur.every((id) => partyOptions.some(([pid]) => pid === id)) ? cur : cur.filter((id) => partyOptions.some(([pid]) => pid === id))));
-  }, [partyOptions]);
+  }, [loading, partyOptions, setPartyIds]);
   useEffect(() => { setTotal(filtered.length); }, [filtered, setTotal]);
 
   const pageRows = useMemo(() => paginateArray(sorted, page, pageSize), [sorted, page, pageSize]);
@@ -283,11 +305,13 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
   const deliveryCounts = (deliveryTile && stats?.stages[deliveryTile.id]) || { challans: 0, pieces: 0 };
   const DeliveryIcon = deliveryTile?.base ? SECTION_ICON[deliveryTile.base] : Hourglass;
 
+  // A row may show only some designs; actions work on the whole challan.
+  const whole = (c: Challan) => rows.find((r) => r.id === c.id) ?? c;
   const handlers = {
-    onAction: setAction,
-    onHistory: (c: Challan) => setHistoryOf({ challan: c, stepNo: null }),
-    onEdit: setEditing,
-    onDelete: setToDelete,
+    onAction: (a: ChallanAction) => setAction({ ...a, challan: whole(a.challan) }),
+    onHistory: (c: Challan) => setHistoryOf({ challan: whole(c), stepNo: null }),
+    onEdit: (c: Challan) => setEditing(whole(c)),
+    onDelete: (c: Challan) => setToDelete(whole(c)),
   };
 
   return (
@@ -401,12 +425,23 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
 
       {compact && <h2 className="text-base font-semibold">{t('myWork')}</h2>}
 
-      <ListSearchBar query={query} loading={loading} placeholder={t('searchChallans')} className={BAR_MOBILE} phoneInline>
+      <ListSearchBar query={query} loading={loading} placeholder={t('searchChallans')} className={BAR_MOBILE} phoneInline hasActiveFilter={chosenCategory !== null || activeParties.length > 0}>
         {!compact && (
           <>
-            <SortPicker fields={sortFields} value={sort} onChange={setSort} />
+            {stage === 'value_add' && (
+              <Select value={category} onValueChange={(v) => { query.setPage(1); setCategory(v); }}>
+                <SelectTrigger className="h-9 w-48 max-md:h-8 max-md:w-40 max-md:text-xs" aria-label={t('category')}>
+                  <SelectValue placeholder={t('selectCategory')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('allCategories')}</SelectItem>
+                  {CATEGORIES.map((c) => <SelectItem key={c} value={String(c)}>{t(categoryKey(c))}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
+            <SortPicker fields={sortFields} value={sort} onChange={changeSort} className="lg:hidden" />
             {partyOptions.length > 0 && (
-              <PartyFilter options={partyOptions} selected={activeParties} onChange={setPartyIds} />
+              <PartyFilter options={partyOptions} selected={activeParties} onChange={(ids) => { query.setPage(1); setPartyIds(ids); }} />
             )}
             <DateRangePicker
               startDate={range.start} endDate={range.end} preset={preset} align="left" longRanges size={isMobile ? 'sm' : 'default'}
@@ -443,7 +478,7 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
             })()}
           </div>
           {/* Desktop table */}
-          {!compact && <ChallanTable rows={pageRows} {...handlers} />}
+          {!compact && <ChallanTable rows={pageRows} sort={sort} onSort={changeSort} showDelivered={showDelivered} onToggleDelivered={() => setShowDelivered((v) => !v)} {...handlers} />}
         </>
       )}
 

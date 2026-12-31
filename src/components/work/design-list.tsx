@@ -10,6 +10,7 @@ import { ListPagination, ListSearchBar } from '@/components/ui/list-controls';
 import { useListQuery } from '@/hooks/use-list-query';
 import { usePreloadNextPages } from '@/hooks/use-preload-next-pages';
 import { paginateArray } from '@/lib/pagination';
+import { asCategory, categoryKey } from '@/lib/categories';
 import { errMsg, apiFetch } from '@/lib/api-client';
 import type { Design } from '@/services/design.service';
 import { useApp } from './provider';
@@ -108,7 +109,7 @@ export function DesignList({ refreshKey, onAdd, onEdit }: {
       <div className="p-1.5 md:flex md:items-center md:gap-1 md:p-2">
         <div className="min-w-0 md:flex-1">
           <p className="truncate text-[length:var(--tx-fs-11,11px)] font-bold tabular-nums md:text-sm">
-            {d.design_no}{!d.is_active && <span className="ml-1.5 text-[length:var(--tx-fs-10,10px)] font-medium text-muted-foreground">· {t('inactive')}</span>}
+            {d.design_no}{asCategory(d.category) && <span className="ml-1.5 text-[length:var(--tx-fs-10,10px)] font-medium text-muted-foreground">· {t(categoryKey(asCategory(d.category)!))}</span>}{!d.is_active && <span className="ml-1.5 text-[length:var(--tx-fs-10,10px)] font-medium text-muted-foreground">· {t('inactive')}</span>}
           </p>
           <p className="hidden text-[length:var(--tx-fs-11,11px)] text-muted-foreground md:block">{stamp(d.created_at)}</p>
         </div>

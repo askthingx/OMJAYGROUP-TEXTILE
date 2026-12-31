@@ -16,6 +16,7 @@ import { sectionDef, type Section } from '@/lib/sections';
 import type { DashboardData as Dash } from '@/services/dashboard.service';
 import { flowOf, isFinished, lastDoneId, stageSections } from '@/lib/steps';
 import { useApp } from './provider';
+import { CategoryInner } from './dashboard-category';
 import { useSaved, useSavedRange } from './use-saved-dates';
 import { EmptyState } from './ui-bits';
 import { CountUp } from './ui-flow';
@@ -1089,6 +1090,8 @@ export function DashboardTab({ reloadKey, onOpenRefinish }: { reloadKey: number;
           <PieBox /><FlowBox /><PayBox />
         </div>
         <Box id="time" title={t('dbTimeT')} help={t('dbTimeH')}>{(d) => <TimeInner d={d} />}</Box>
+        <Heading k="dbHCategory" />
+        <Box id="category" title={t('dbCatT')} help={t('dbCatH')}>{(d) => <CategoryInner rows={d.categories} />}</Box>
       </div>
     </DashCtx.Provider>
   );

@@ -23,11 +23,25 @@ PDF headings are English, and the PDF font draws English letters only.
 
 ## Date filter and pages
 
-- Every date filter starts on **This Year** (1 January to 31 December). Delivery history opens on the day tapped.
+- Every date filter starts on **This Year** (1 January to 31 December). Delivery history opens on the day tapped, and picks one day from one
+  calendar or several from a start and an end calendar.
 - What a user picks is kept per user and per screen in this browser, through refresh and sign out, until they change it.
   A named choice ("Last 2 Months", "This Year") moves with the calendar; a Custom Range stays as picked.
 - A list's rows load together, so turning a page asks the server for nothing. The photos of the next two pages are
   fetched ahead, and a photo keeps one link for the whole day so it is not downloaded again.
+- Opening a challan and coming back keeps the list's search, stage card, party filter and page, until the browser tab
+  is closed.
+- With one page the bar shows just "1", without the back and next arrows.
+- On a wide screen the Challan and Refinish tables sort from their column headings; on smaller screens, from the
+  sort dropdown.
+
+## Categories
+
+- Every design line of a challan needs a category (4 of them; names in `src/lib/i18n.ts`). A category set in the
+  design's add/edit form fills in by itself. Lines saved before categories use the design's, if it has one.
+- With a stage card picked, a challan shows only the designs at that stage, with their quantity and amount. Under Value
+  Add, "Select category" narrows it further. Undo is hidden on such a row; open the challan to work on it.
+- The Dashboard's Category analysis shows each category step by step.
 
 ## Rules
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useState } from 'react';
+import { Fragment } from 'react';
 import { useRouter } from 'next/navigation';
 import { Info, Pencil, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,14 +17,19 @@ import { DesignStrip } from './design-strip';
 import { DesignLines } from './design-lines';
 import { DELIVERED_TOGGLE, DeliveredToggle, TableWrap, groupDelivered } from './ui-bits';
 import { ChallanStatus } from './challan-status';
+import { SortHeading, type SortState } from './sort-picker';
 
 /**
  * The desktop challan list (`md` and up): one clean row per challan — number, party, designs, pieces,
  * the current stage as a coloured pill, and the date. Click a row to open its 10 steps underneath.
  * Phones get the card form. (The artifact's calm table: no per-row progress clutter.)
  */
-export function ChallanTable({ rows, onAction, onHistory, onEdit, onDelete }: {
+export function ChallanTable({ rows, sort, onSort, showDelivered, onToggleDelivered, onAction, onHistory, onEdit, onDelete }: {
   rows: Challan[];
+  sort: SortState;
+  onSort: (sort: SortState) => void;
+  showDelivered: boolean;
+  onToggleDelivered: () => void;
   onAction: (a: ChallanAction) => void;
   onHistory: (c: Challan) => void;
   onEdit: (c: Challan) => void;
@@ -33,7 +38,6 @@ export function ChallanTable({ rows, onAction, onHistory, onEdit, onDelete }: {
   const { alerts, perms, isAdmin, t, steps: cfg } = useApp();
   const router = useRouter();
   const canHistory = isAdmin || perms.can_view_challan;
-  const [showDelivered, setShowDelivered] = useState(false);
   const { list, deliveredCount } = groupDelivered(rows, (c) => isFinished(cfg, c.steps_done), showDelivered);
   const can = (kind: 'add' | 'reverse', stepNo: number) => perms[`can_${kind}_${stepGroup(cfg, stepNo)}` as PermKey];
   const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn(); };
@@ -82,7 +86,7 @@ export function ChallanTable({ rows, onAction, onHistory, onEdit, onDelete }: {
           <td className="whitespace-nowrap px-3.5 py-3 text-muted-foreground tabular-nums"><ChallanAge date={c.challan_date} finished={finished} /></td>
           <td className="px-3.5 py-3">
             <div className="flex items-center justify-end gap-1">
-              {done >= 1 && can('reverse', lastDoneId(cfg, done)) && (
+              {!c.partial && done >= 1 && can('reverse', lastDoneId(cfg, done)) && (
                 <span title={undoBlockedByRefinish(cfg, c.has_refinish, lastDoneId(cfg, done), isAdmin) ? t('cannotUndoHasRefinish') : t('undo')} className="inline-block">
                   <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" disabled={undoBlockedByRefinish(cfg, c.has_refinish, lastDoneId(cfg, done), isAdmin)} onClick={stop(() => onAction({ challan: c, dir: 'reverse', stepNo: lastDoneId(cfg, done) }))}>
                     <Undo2 className="h-4 w-4" />
@@ -114,16 +118,16 @@ export function ChallanTable({ rows, onAction, onHistory, onEdit, onDelete }: {
   };
 
   return (
-    <TableWrap widths={[15, 14, 27, 8, 12, 10, 14]} stickyHeader>
+    <TableWrap widths={[15, 14, 24, 10, 12, 11, 14]} stickyHeader>
       {/* Sticky under the app header (its measured height is in --tx-header-h) so the columns stay visible while scrolling. */}
       <thead className="sticky top-[var(--tx-header-h,0px)] z-10 bg-background text-[length:var(--tx-fs-11,11px)] uppercase tracking-wide text-muted-foreground">
         <tr className="border-b border-border">
-          <th className="px-3.5 py-3 text-left font-semibold">{t('challan')}</th>
-          <th className="px-3.5 py-3 text-left font-semibold">{t('party')}</th>
-          <th className="px-3.5 py-3 text-left font-bold text-foreground">{t('designs')}</th>
-          <th className="px-3.5 py-3 text-right font-semibold">{t('pieces')}</th>
-          <th className="px-3.5 py-3 text-left font-semibold">{t('status')}</th>
-          <th className="px-3.5 py-3 text-left font-bold text-foreground">{t('age')}</th>
+          <SortHeading sortKey="challan" label={t('challan')} value={sort} onChange={onSort} className="px-3.5 py-3" />
+          <SortHeading sortKey="client" label={t('party')} value={sort} onChange={onSort} className="px-3.5 py-3" />
+          <SortHeading sortKey="design" label={t('designs')} value={sort} onChange={onSort} className="px-3.5 py-3" />
+          <SortHeading sortKey="pieces" label={t('pieces')} defaultDir="desc" value={sort} onChange={onSort} className="px-3.5 py-3 text-right" />
+          <SortHeading sortKey="status" label={t('status')} value={sort} onChange={onSort} className="px-3.5 py-3" />
+          <SortHeading sortKey="date" label={t('age')} reversed value={sort} onChange={onSort} className="px-3.5 py-3" />
           <th className="px-3.5 py-3" />
         </tr>
       </thead>
@@ -133,7 +137,7 @@ export function ChallanTable({ rows, onAction, onHistory, onEdit, onDelete }: {
             return (
               <tr key="delivered-toggle" className="border-t border-border bg-muted/40">
                 <td colSpan={7} className="p-0">
-                  <DeliveredToggle label={t('completedStatus')} count={deliveredCount} open={showDelivered} onToggle={() => setShowDelivered((v) => !v)} />
+                  <DeliveredToggle label={t('completedStatus')} count={deliveredCount} open={showDelivered} onToggle={onToggleDelivered} />
                 </td>
               </tr>
             );

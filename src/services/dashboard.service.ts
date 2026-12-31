@@ -1,4 +1,5 @@
 import 'server-only';
+import { categoryStats, type CategoryStat } from '@/lib/category-stats';
 import { istToday } from '@/lib/dates';
 import { TOTAL_STEPS } from '@/lib/permissions';
 import { allStepIds, flowOf, stageRangesFor, stageSections, DEFAULT_STEP_CONFIG } from '@/lib/steps';
@@ -30,6 +31,8 @@ export interface DashboardData {
   /** `awaiting` = pieces on a challan whose first step (Receive) is not done yet; `stuck` = pieces in the five main steps. */
   flow: { came: number; sent: number; awaiting: number; stuck: Record<string, number> };
   refinishPct: number;
+  /** Each design category on its own, end to end. */
+  categories: CategoryStat[];
   /** Refinish (and from refinish) of the challans in the range. A "from refinish" is one made from an earlier refinish. */
   refinish: {
     count: number; fromCount: number; pieces: number; fromPieces: number; pendingPieces: number;
@@ -123,6 +126,12 @@ export async function readDashboard(from: string, to: string, hasMoney: boolean)
   }
 
   const refinish = await addRefinish(ids, parties, designs);
+  const categories = categoryStats(
+    challans,
+    { total, lastStep: lastId, stages: stages.map((st) => ({ stage: st.stage, range: RANGES[st.stage] })) },
+    hasMoney,
+    (designId) => { const d = designs.get(designId); return d ? d.refinishPieces + d.fromRefinishPieces : 0; },
+  );
 
   const prevMoney = prev.reduce((a, c) => a + c.items.reduce((x, i) => x + (i.rate === null ? 0 : i.pieces * Number(i.rate)), 0), 0);
   const prevPieces = prev.reduce((a, c) => a + c.items.reduce((x, i) => x + i.pieces, 0), 0);
@@ -149,6 +158,7 @@ export async function readDashboard(from: string, to: string, hasMoney: boolean)
       refinishPieces: d.refinishPieces, fromRefinishPieces: d.fromRefinishPieces,
     })).sort((a, b) => b.pieces - a.pieces),
     flow: { came: pieces, sent, awaiting, stuck },
+    categories,
     refinishPct: pieces ? r1((refinishCount / Math.max(1, challans.length)) * 100) : 0,
     refinish,
   };
