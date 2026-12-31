@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { format, subMonths } from 'date-fns';
+import { format } from 'date-fns';
 import { Download, Loader2, Package, Coins, Truck, Clock, RotateCcw, FileText, Check, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -13,9 +13,9 @@ import { isFinished, lastDoneId } from '@/lib/steps';
 import { generateClientReportPDF } from '@/lib/pdf';
 import type { ClientReport, ReportOrder } from '@/services/report.service';
 import { useApp } from './provider';
+import { useSavedRange } from './use-saved-dates';
 import { EmptyState } from './ui-bits';
 
-const fmtDay = (d: Date) => format(d, 'yyyy-MM-dd');
 const num = (n: number) => n.toLocaleString('en-IN');
 const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 /** "D-101", or "D-101 (50), D-102 (30)" when the challan has several designs. */
@@ -34,7 +34,7 @@ export function ClientReportDialog({ party, onClose }: {
   onClose: () => void;
 }) {
   const { t, steps: cfg, stepName, companyName } = useApp();
-  const [range, setRange] = useState({ start: fmtDay(subMonths(new Date(), 2)), end: fmtDay(new Date()) });
+  const { range, preset, setRange } = useSavedRange('client-report');
   const [report, setReport] = useState<ClientReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -116,8 +116,8 @@ export function ClientReportDialog({ party, onClose }: {
 
         <div className="flex flex-wrap items-center gap-2">
           <DateRangePicker
-            startDate={range.start} endDate={range.end} align="left" longRanges size="sm"
-            onApply={(start, end) => setRange({ start, end })}
+            startDate={range.start} endDate={range.end} preset={preset} align="left" longRanges size="sm"
+            onApply={setRange}
           />
           <Popover open={pickOpen} onOpenChange={setPickOpen}>
             <PopoverTrigger asChild>

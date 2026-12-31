@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { format, subDays, subMonths } from 'date-fns';
+import { format, subDays } from 'date-fns';
 import { ChevronDown, Clock, Coins, Package, RotateCcw, Truck, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
@@ -15,7 +15,8 @@ import { translateReason, type WorkKey } from '@/lib/i18n';
 import { sectionDef, type Section } from '@/lib/sections';
 import type { DashboardData as Dash } from '@/services/dashboard.service';
 import { flowOf, isFinished, lastDoneId, stageSections } from '@/lib/steps';
-import { DASH_DATES_PREFIX, useApp } from './provider';
+import { useApp } from './provider';
+import { useSaved, useSavedRange } from './use-saved-dates';
 import { EmptyState } from './ui-bits';
 import { CountUp } from './ui-flow';
 import { useIsMobile } from '@/hooks/use-is-mobile';
@@ -30,7 +31,12 @@ type Range = { start: string; end: string };
 const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 /** "Last N days", today included. */
 const rangeOfDays = (n: number): Range => ({ start: fmt(subDays(new Date(), Math.max(1, n) - 1)), end: fmt(new Date()) });
-const daysOfRange = (r: Range) => Math.max(1, Math.round((Date.parse(`${r.end}T00:00:00Z`) - Date.parse(`${r.start}T00:00:00Z`)) / 86_400_000) + 1);
+/** Days of the range so far: days still to come ("This Year" runs to 31 December) are not counted. */
+const daysOfRange = ({ start, end }: Range) => {
+  const today = fmt(new Date());
+  const until = end > today && start <= today ? today : end;
+  return Math.max(1, Math.round((Date.parse(`${until}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000) + 1);
+};
 const MAX_DAYS = 3650;
 const num = (n: number) => n.toLocaleString('en-IN');
 const inr = (n: number) => (n >= 10_000_000 ? `₹${(n / 10_000_000).toFixed(2)} Cr` : n >= 100_000 ? `₹${(n / 100_000).toFixed(1)} L` : `₹${Math.round(n).toLocaleString('en-IN')}`);
@@ -73,7 +79,7 @@ interface Ctx {
   load: (r: Range) => Promise<Dash>;
   common: Range;
   own: Record<string, Range>;
-  setOwn: (id: string, r: Range | null) => void;
+  setOwn: (id: string, days: number | null) => void;
   /** Which collapsible groups are open (Parties and designs, Money start closed). */
   groups: Record<string, boolean>;
   setGroup: (k: string, open: boolean) => void;
@@ -160,7 +166,7 @@ function Box({ id, title, help, children, className, noDates }: {
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
             )}
-            <DaysInput compact highlight={!!own[id]} value={daysOfRange(range)} onApply={(n) => setOwn(id, rangeOfDays(n))} />
+            <DaysInput compact highlight={!!own[id]} value={daysOfRange(range)} onApply={(n) => setOwn(id, n)} />
           </div>
         )}
       </div>
@@ -1008,30 +1014,18 @@ function Heading({ k }: { k: WorkKey }) {
 }
 
 /* ================= the tab ================= */
-const DATE_OK = /^\d{4}-\d{2}-\d{2}$/;
-const rangeOk = (r: unknown): r is Range => !!r && typeof r === 'object' && DATE_OK.test((r as Range).start) && DATE_OK.test((r as Range).end);
-/** The dates last set (page date and each box's own), so a refresh or a tab switch leaves them as they were. */
-function readSaved(key: string, sig: string): { common: Range; own: Record<string, Range> } | null {
-  try {
-    const v = JSON.parse(window.localStorage.getItem(key) ?? 'null');
-    if (!v || v.sig !== sig || !rangeOk(v.common)) return null;
-    const own: Record<string, Range> = {};
-    for (const [k, r] of Object.entries(v.own ?? {})) if (rangeOk(r)) own[k] = r;
-    return { common: v.common, own };
-  } catch { return null; }
+/** Each box's own "last N days", as saved. */
+function readBoxDays(saved: unknown): Record<string, number> {
+  if (!saved || typeof saved !== 'object') return {};
+  return Object.fromEntries(Object.entries(saved).filter((e): e is [string, number] => Number.isInteger(e[1]) && e[1] >= 1 && e[1] <= MAX_DAYS));
 }
 export function DashboardTab({ reloadKey, onOpenRefinish }: { reloadKey: number; onOpenRefinish?: () => void }) {
-  const { t, user } = useApp();
+  const { t } = useApp();
   const isMobile = useIsMobile();
-  const storeKey = `${DASH_DATES_PREFIX}dates`;
-  // Dates saved by one person are not reused for the next one on this computer.
-  const sig = user.name;
-  const [saved] = useState(() => (typeof window === 'undefined' ? null : readSaved(storeKey, sig)));
-  const [common, setCommon] = useState<Range>(saved?.common ?? { start: fmt(subMonths(new Date(), 2)), end: fmt(new Date()) });
-  const [own, setOwnAll] = useState<Record<string, Range>>(saved?.own ?? {});
-  useEffect(() => {
-    try { window.localStorage.setItem(storeKey, JSON.stringify({ sig, common, own })); } catch { /* private window: the dates just are not remembered */ }
-  }, [storeKey, sig, common, own]);
+  // The page date and each box's own days stay as the user left them (refresh, tab switch, sign out).
+  const { range: common, preset, setRange } = useSavedRange('dashboard');
+  const [boxDays, setBoxDays] = useSaved('dashboard-boxes', readBoxDays);
+  const own = useMemo(() => Object.fromEntries(Object.entries(boxDays).map(([id, n]) => [id, rangeOfDays(n)])), [boxDays]);
   const [pick, setPickState] = useState<Ctx['pick']>({ dept: null, party: null, design: null });
   const [groups, setGroups] = useState<Record<string, boolean>>({});
   /* One request per date range: boxes on the same dates share it. A save starts a fresh cache. */
@@ -1051,7 +1045,7 @@ export function DashboardTab({ reloadKey, onOpenRefinish }: { reloadKey: number;
 
   const ctx: Ctx = {
     load, common, own,
-    setOwn: (id, r) => setOwnAll((o) => { const n = { ...o }; if (r) n[id] = r; else delete n[id]; return n; }),
+    setOwn: (id, days) => { const next = { ...boxDays }; if (days) next[id] = days; else delete next[id]; setBoxDays(next); },
     groups, setGroup: (k, open) => setGroups((g) => ({ ...g, [k]: open })),
     pick, setPick: (p) => setPickState((s) => ({ ...s, ...p })),
   };
@@ -1068,8 +1062,8 @@ export function DashboardTab({ reloadKey, onOpenRefinish }: { reloadKey: number;
           </div>
           {/* The page date: choosing one puts every box back on it. */}
           <DateRangePicker
-            startDate={common.start} endDate={common.end} align="right" longRanges size={isMobile ? 'sm' : 'default'}
-            onApply={(start, end) => { setCommon({ start, end }); setOwnAll({}); toast.success(`${t('dbTitle')}: ${start} – ${end}`); }}
+            startDate={common.start} endDate={common.end} preset={preset} align="right" longRanges size={isMobile ? 'sm' : 'default'}
+            onApply={(start, end, chosen) => { setRange(start, end, chosen); setBoxDays({}); toast.success(`${t('dbTitle')}: ${start} – ${end}`); }}
           />
         </div>
         <Kpis />

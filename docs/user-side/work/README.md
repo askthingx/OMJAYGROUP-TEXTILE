@@ -21,6 +21,14 @@ clients and designs; the client report (PDF) needs "View client report".
 
 PDF headings are English, and the PDF font draws English letters only.
 
+## Date filter and pages
+
+- Every date filter starts on **This Year** (1 January to 31 December). Delivery history opens on the day tapped.
+- What a user picks is kept per user and per screen in this browser, through refresh and sign out, until they change it.
+  A named choice ("Last 2 Months", "This Year") moves with the calendar; a Custom Range stays as picked.
+- A list's rows load together, so turning a page asks the server for nothing. The photos of the next two pages are
+  fetched ahead, and a photo keeps one link for the whole day so it is not downloaded again.
+
 ## Rules
 
 - A challan design moves one step at a time; "All" moves every design at the slowest step.

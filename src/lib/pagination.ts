@@ -25,3 +25,13 @@ export function paginateArray<T>(rows: T[], page: number, pageSize?: number): T[
   const from = (Math.max(1, page) - 1) * pageSize;
   return rows.slice(from, from + pageSize);
 }
+
+/**
+ * The page buttons: three pages around the current one, "…", then the last page.
+ * Of 11 pages: on 1 → 1 2 3 … 11, on 3 → 2 3 4 … 11, on 11 → 8 9 10 … 11.
+ */
+export function pageNumbers(page: number, totalPages: number): (number | '…')[] {
+  if (totalPages <= 4) return Array.from({ length: totalPages }, (_, i) => i + 1);
+  const first = Math.min(Math.max(1, page - 1), totalPages - 3);
+  return [first, first + 1, first + 2, '…', totalPages];
+}

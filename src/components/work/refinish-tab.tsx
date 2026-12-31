@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { format, subMonths } from 'date-fns';
 import { Check, Info, Pencil, Plus, RotateCcw, Trash2, Truck, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -11,12 +10,14 @@ import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { cn } from '@/lib/utils';
 import { useListQuery } from '@/hooks/use-list-query';
 import { useIsMobile } from '@/hooks/use-is-mobile';
+import { usePreloadNextPages } from '@/hooks/use-preload-next-pages';
 import { paginateArray } from '@/lib/pagination';
 import { errMsg, apiFetch } from '@/lib/api-client';
 import { translateReason } from '@/lib/i18n';
 import { sectionDef, OK_COLOR } from '@/lib/sections';
 import type { Refinish } from '@/services/refinish.service';
 import { useApp } from './provider';
+import { useSavedRange } from './use-saved-dates';
 import { ConfirmDelete } from './confirm-delete';
 import { RowMenu, type RowMenuItem } from './row-menu';
 import { ChallanAge } from './challan-age';
@@ -37,7 +38,6 @@ const rose = sectionDef('refinish').color;
 const ORDER = REFINISH_ORDER;
 const LABEL = REFINISH_LABEL;
 const NEXT_LABEL = REFINISH_NEXT_LABEL;
-const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 /** The day (India) a refinish came in, as `YYYY-MM-DD`, for the age in days. */
 const dayOf = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
@@ -68,7 +68,7 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
   // Two sub-tabs on the same page: refinishes from a challan, and refinishes from an earlier refinish.
   const [kind, setKind] = useState<RefinishFormMode>('challan');
   const { page, pageSize, setTotal } = query;
-  const [range, setRange] = useState({ start: fmt(subMonths(new Date(), 2)), end: fmt(new Date()) });
+  const { range, preset, setRange } = useSavedRange('refinish');
   const [status, setStatus] = useState('all');
   /** Party filter: none chosen = all parties (searchable, multi-select; only parties that have a refinish in the list are offered). */
   const [partyIds, setPartyIds] = useState<string[]>([]);
@@ -175,6 +175,7 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
   useEffect(() => { setTotal(filtered.length); }, [filtered, setTotal]);
 
   const pageRows = useMemo(() => paginateArray(sorted, page, pageSize), [sorted, page, pageSize]);
+  usePreloadNextPages(sorted, page, pageSize, (r) => r.items);
 
   // The three status counts depend on the date range only, not on paging / search / status filter.
   const loadCounts = useCallback(async () => {
@@ -394,8 +395,8 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
         <SortPicker fields={sortFields} value={sort} onChange={setSort} />
         {partyOptions.length > 0 && <PartyFilter options={partyOptions} selected={activeParties} onChange={setPartyIds} />}
         <DateRangePicker longRanges size={isMobile ? 'sm' : 'default'}
-          startDate={range.start} endDate={range.end} align="left"
-          onApply={(start, end) => { query.setPage(1); setRange({ start, end }); }}
+          startDate={range.start} endDate={range.end} preset={preset} align="left"
+          onApply={(start, end, chosen) => { query.setPage(1); setRange(start, end, chosen); }}
         />
       </ListSearchBar>
 

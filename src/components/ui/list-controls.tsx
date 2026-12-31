@@ -4,13 +4,13 @@ import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ALLOWED_PAGE_SIZES } from '@/lib/pagination';
+import { ALLOWED_PAGE_SIZES, pageNumbers } from '@/lib/pagination';
 import { cn } from '@/lib/utils';
 import type { ListQuery } from '@/hooks/use-list-query';
 
 /**
  * The search box + "Per page" selector that sits above a paginated list, and
- * the "Showing x–y of N" footer with prev/next. Both are lifted verbatim from
+ * the "Showing x–y of N" footer with prev/next and page numbers. Both are lifted verbatim from
  * the POS Customers page so every list looks and behaves identically.
  */
 export function ListSearchBar({ query, placeholder, className, children, hidePageSize, pageSizeOptions = ALLOWED_PAGE_SIZES, size = 'default', loading, forceRow, phoneInline, hasActiveFilter }: {
@@ -117,6 +117,9 @@ export function ListSearchBar({ query, placeholder, className, children, hidePag
   );
 }
 
+/** The open page: a filled blue box. Hover keeps it, in either theme. */
+const CURRENT_PAGE = 'bg-(--tx-deliv) text-background hover:bg-(--tx-deliv) hover:text-background dark:hover:bg-(--tx-deliv)';
+
 /**
  * Footer bar. It sticks to the bottom of the viewport instead of trailing the
  * last row: on a long list it stays reachable while scrolling, and `mt-auto`
@@ -132,33 +135,32 @@ export function ListPagination({ query, className, size = 'default' }: { query: 
   // pagination footer once a bucket is genuinely long enough to matter — a
   // "Page 1 of 1" bar under 4 rows is pure clutter, not a real control.
   if (sm && query.total <= 10) return null;
+  const box = sm ? 'h-6 min-w-6 rounded px-1 text-[10px]' : 'h-8 min-w-8 rounded px-2';
   return (
     <div className={cn('sticky bottom-0 z-10 mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border bg-background', sm ? 'py-1.5' : 'py-3', className)}>
       <span className={cn('text-muted-foreground', sm ? 'text-[10px]' : 'text-sm')}>
         Showing {query.rangeStart}–{query.rangeEnd} of {query.total}
       </span>
-      <div className={cn('flex items-center', sm ? 'gap-1' : 'gap-2')}>
-        <Button
-          variant="outline"
-          size="sm"
-          className={sm ? 'h-6 px-1' : 'h-8 px-2'}
-          disabled={query.page <= 1}
-          onClick={query.prevPage}
-          aria-label="Previous page"
-        >
+      <div className={cn('t-shadow flex select-none items-center rounded-[6px] bg-card', sm ? 'gap-0.5 p-0.5' : 'gap-1.5 p-1')}>
+        <Button variant="ghost" size="sm" className={box} disabled={query.page <= 1} onClick={query.prevPage} aria-label="Previous page">
           <ChevronLeft className={sm ? 'w-3 h-3' : 'w-4 h-4'} />
         </Button>
-        <span className={cn('text-muted-foreground', sm ? 'text-[10px]' : 'text-xs')}>
-          Page {query.page} of {query.totalPages}
-        </span>
-        <Button
-          variant="outline"
-          size="sm"
-          className={sm ? 'h-6 px-1' : 'h-8 px-2'}
-          disabled={query.page >= query.totalPages}
-          onClick={query.nextPage}
-          aria-label="Next page"
-        >
+        {pageNumbers(query.page, query.totalPages).map((n) => n === '…' ? (
+          <span key="gap" className={cn('inline-flex items-center justify-center text-muted-foreground', box)} aria-hidden>…</span>
+        ) : (
+          <Button
+            key={n}
+            variant="ghost"
+            size="sm"
+            className={cn('font-semibold tabular-nums', box, n === query.page ? CURRENT_PAGE : 'text-muted-foreground')}
+            onClick={() => query.setPage(n)}
+            aria-label={`Page ${n}`}
+            aria-current={n === query.page ? 'page' : undefined}
+          >
+            {n}
+          </Button>
+        ))}
+        <Button variant="ghost" size="sm" className={box} disabled={query.page >= query.totalPages} onClick={query.nextPage} aria-label="Next page">
           <ChevronRight className={sm ? 'w-3 h-3' : 'w-4 h-4'} />
         </Button>
       </div>

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { ListPagination, ListSearchBar } from '@/components/ui/list-controls';
 import { useListQuery } from '@/hooks/use-list-query';
+import { usePreloadNextPages } from '@/hooks/use-preload-next-pages';
 import { paginateArray } from '@/lib/pagination';
 import { errMsg, apiFetch } from '@/lib/api-client';
 import type { Design } from '@/services/design.service';
@@ -67,6 +68,7 @@ export function DesignList({ refreshKey, onAdd, onEdit }: {
   useEffect(() => { setTotal(filtered.length); }, [filtered, setTotal]);
 
   const pageRows = useMemo(() => paginateArray(filtered, page, pageSize), [filtered, page, pageSize]);
+  usePreloadNextPages(filtered, page, pageSize, (d) => [d]);
 
   const toggleActive = async (d: Design, active: boolean) => {
     setBusyId(d.id);

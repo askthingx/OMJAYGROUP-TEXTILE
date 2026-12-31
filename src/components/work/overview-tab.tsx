@@ -3,7 +3,6 @@
 import { isFinished, stageSections, stepGroup } from '@/lib/steps';
 import type { StepGroup } from '@/lib/permissions';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { format, subMonths } from 'date-fns';
 import { ChevronRight, Hourglass, Layers, Plus, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -11,11 +10,13 @@ import { ListPagination, ListSearchBar } from '@/components/ui/list-controls';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { useListQuery } from '@/hooks/use-list-query';
 import { useIsMobile } from '@/hooks/use-is-mobile';
+import { usePreloadNextPages } from '@/hooks/use-preload-next-pages';
 import { paginateArray } from '@/lib/pagination';
 import { errMsg, apiFetch } from '@/lib/api-client';
 import { sectionDef } from '@/lib/sections';
 import type { Challan } from '@/services/challan.service';
 import { useApp } from './provider';
+import { useSavedRange } from './use-saved-dates';
 import { SECTION_ICON } from './process-bar';
 import { CountUp, FlowConnector, GlowTile } from './ui-flow';
 import { ChallanCard, type ChallanAction } from './challan-card';
@@ -46,7 +47,6 @@ interface Stats {
 }
 
 const AWAITING_COLOR = 'var(--tx-await)';
-const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 const num = (n: number) => n.toLocaleString('en-IN');
 
 const SORT_KEY = 'app_challan_sort';
@@ -76,7 +76,7 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
 
   const query = useListQuery();
   const { page, pageSize, setTotal } = query;
-  const [range, setRange] = useState({ start: fmt(subMonths(new Date(), 2)), end: fmt(new Date()) });
+  const { range, preset, setRange } = useSavedRange('challans');
   const [stage, setStage] = useState('all');
   const [rows, setRows] = useState<Challan[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -185,6 +185,7 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
   useEffect(() => { setTotal(filtered.length); }, [filtered, setTotal]);
 
   const pageRows = useMemo(() => paginateArray(sorted, page, pageSize), [sorted, page, pageSize]);
+  usePreloadNextPages(sorted, page, pageSize, (c) => c.items);
 
   // The summary numbers only depend on the date range (and on changes), not on the page,
   // the search text or the stage tile, so those no longer cost a second request each time.
@@ -408,8 +409,8 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
               <PartyFilter options={partyOptions} selected={activeParties} onChange={setPartyIds} />
             )}
             <DateRangePicker
-              startDate={range.start} endDate={range.end} align="left" longRanges size={isMobile ? 'sm' : 'default'}
-              onApply={(start, end) => { query.setPage(1); setRange({ start, end }); }}
+              startDate={range.start} endDate={range.end} preset={preset} align="left" longRanges size={isMobile ? 'sm' : 'default'}
+              onApply={(start, end, chosen) => { query.setPage(1); setRange(start, end, chosen); }}
             />
             {onAddChallan && (
               <Button size="sm" className="order-last shrink-0 md:hidden" onClick={onAddChallan}>

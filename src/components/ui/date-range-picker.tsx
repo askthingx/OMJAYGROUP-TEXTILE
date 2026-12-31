@@ -2,13 +2,12 @@
 
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { format, parse, subDays, startOfMonth, endOfMonth, subMonths, isValid } from 'date-fns';
+import { format, parse, isValid } from 'date-fns';
 import { Calendar as CalendarIcon, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { computePreset, type PresetKey } from '@/lib/date-range';
 
 const FMT = 'yyyy-MM-dd';
-
-type PresetKey = 'today' | 'yesterday' | 'last7' | 'last30' | 'this_month' | 'last_month' | 'last2m' | 'last3m' | 'last6m' | 'last1y' | 'custom';
 
 const PRESETS: { key: PresetKey; label: string }[] = [
     { key: 'today', label: 'Today' },
@@ -26,24 +25,8 @@ const LONG_PRESETS: { key: PresetKey; label: string }[] = [
     { key: 'last3m', label: 'Last 3 Months' },
     { key: 'last6m', label: 'Last 6 Months' },
     { key: 'last1y', label: 'Last 1 Year' },
+    { key: 'this_year', label: 'This Year' },
 ];
-
-function computePreset(key: PresetKey, fullMonth = false): { start: string; end: string } | null {
-    const now = new Date();
-    switch (key) {
-        case 'today': return { start: format(now, FMT), end: format(now, FMT) };
-        case 'yesterday': { const d = subDays(now, 1); return { start: format(d, FMT), end: format(d, FMT) }; }
-        case 'last7': return { start: format(subDays(now, 6), FMT), end: format(now, FMT) };
-        case 'last30': return { start: format(subDays(now, 29), FMT), end: format(now, FMT) };
-        case 'this_month': return { start: format(startOfMonth(now), FMT), end: format(fullMonth ? endOfMonth(now) : now, FMT) };
-        case 'last_month': { const m = subMonths(now, 1); return { start: format(startOfMonth(m), FMT), end: format(endOfMonth(m), FMT) }; }
-        case 'last2m': return { start: format(subMonths(now, 2), FMT), end: format(now, FMT) };
-        case 'last3m': return { start: format(subMonths(now, 3), FMT), end: format(now, FMT) };
-        case 'last6m': return { start: format(subMonths(now, 6), FMT), end: format(now, FMT) };
-        case 'last1y': return { start: format(subMonths(now, 12), FMT), end: format(now, FMT) };
-        case 'custom': return null;
-    }
-}
 
 function displayLabel(start: string, end: string): string {
     const s = parse(start, FMT, new Date());
@@ -59,13 +42,14 @@ function displayLabel(start: string, end: string): string {
 }
 
 /**
- * Preset + custom date-range picker for the POS report. Presets are computed with
- * local dates; custom range uses native date inputs (which give their own calendar).
- * Emits `onApply(start, end)` as inclusive YYYY-MM-DD strings only when Apply is pressed.
+ * Preset + custom date-range picker. Presets are computed with local dates; custom range
+ * uses native date inputs (which give their own calendar). Emits `onApply(start, end, preset)`
+ * (inclusive YYYY-MM-DD strings and the chosen preset) only when Apply is pressed.
  */
 export function DateRangePicker({
     startDate,
     endDate,
+    preset,
     onApply,
     align = 'right',
     size = 'default',
@@ -78,7 +62,9 @@ export function DateRangePicker({
 }: {
     startDate: string;
     endDate: string;
-    onApply: (start: string, end: string) => void;
+    onApply: (start: string, end: string, preset: PresetKey) => void;
+    /** The applied preset, so the panel ticks what was chosen and not another preset with the same dates. */
+    preset?: PresetKey;
     /** Which edge of the trigger the panel opens from. Default matches every
      *  existing caller, where the trigger sits toward the right of its row. */
     align?: 'left' | 'right';
@@ -88,7 +74,7 @@ export function DateRangePicker({
      *  and an empty `startDate`/`endDate` shows `allLabel` on the trigger instead of "Select dates". */
     onClear?: () => void;
     allLabel?: string;
-    /** Adds Last 2 / 3 / 6 Months and Last 1 Year to the presets (default off, so other screens are unchanged). */
+    /** Adds Last 2 / 3 / 6 Months, Last 1 Year and This Year to the presets (default off, so other screens are unchanged). */
     longRanges?: boolean;
     /** Trigger shows only the calendar icon (the range is in its tooltip); for crowded card headers. Off by default. */
     iconOnly?: boolean;
@@ -163,13 +149,13 @@ export function DateRangePicker({
     const pickOneDay = (day: string) => {
         setDraftStart(day);
         setDraftEnd(day);
-        setDraftPresetKey(null);
+        setDraftPresetKey('custom');
     };
 
     const apply = () => {
         let s = draftStart, e = draftEnd;
         if (s && e && s > e) [s, e] = [e, s]; // tolerate a reversed range
-        onApply(s, e);
+        onApply(s, e, activePreset);
         setOpen(false);
     };
 
@@ -248,7 +234,7 @@ export function DateRangePicker({
                         type="date"
                         value={draftStart}
                         max={oneDayLabel ? undefined : draftEnd || undefined}
-                        onChange={(e) => { setDraftStart(e.target.value); setDraftPresetKey(null); }}
+                        onChange={(e) => { setDraftStart(e.target.value); setDraftPresetKey('custom'); }}
                         className={cn(
                             'min-w-0 flex-1 rounded-md border bg-background',
                             sm ? 'h-7 px-1 text-[11px]' : 'h-9 px-2 text-sm',
@@ -259,7 +245,7 @@ export function DateRangePicker({
                         type="date"
                         value={draftEnd}
                         min={oneDayLabel ? undefined : draftStart || undefined}
-                        onChange={(e) => { setDraftEnd(e.target.value); setDraftPresetKey(null); }}
+                        onChange={(e) => { setDraftEnd(e.target.value); setDraftPresetKey('custom'); }}
                         className={cn(
                             'min-w-0 flex-1 rounded-md border bg-background',
                             sm ? 'h-7 px-1 text-[11px]' : 'h-9 px-2 text-sm',
@@ -297,7 +283,7 @@ export function DateRangePicker({
                         // Sync drafts to the applied range when opening the panel — and
                         // let the checkmark re-derive from those values fresh, rather
                         // than keep showing whichever preset was clicked last time.
-                        setDraftStart(startDate); setDraftEnd(endDate); setDraftPresetKey(null);
+                        setDraftStart(startDate); setDraftEnd(endDate); setDraftPresetKey(preset ?? null);
                         // Computed fresh from the trigger's own on-screen position —
                         // the panel is about to render through a portal, straight to
                         // <body>, specifically so no ancestor's `overflow`/scroll

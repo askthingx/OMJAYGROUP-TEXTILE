@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { format, subMonths } from 'date-fns';
+import { format } from 'date-fns';
 import { Download, FileText, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
@@ -14,9 +14,9 @@ import { downloadTablePdf } from '@/lib/table-pdf';
 import type { JobworkLine, JobworkReport, JobworkStatus } from '@/services/jobwork-report.service';
 import type { Jobworker } from '@/services/jobworker.service';
 import { useApp } from './provider';
+import { useSavedRange } from './use-saved-dates';
 import { CountTile, EmptyState, Pill } from './ui-bits';
 
-const isoDay = (date: Date) => format(date, 'yyyy-MM-dd');
 const showDay = (day: string) => format(new Date(day), 'd MMM yyyy');
 const showNumber = (value: number) => value.toLocaleString('en-IN');
 
@@ -29,7 +29,7 @@ const STATUS_LOOK = {
 /** What one job worker was given in a date range: each challan's design, pieces, dates and whether it is back. */
 export function JobworkReportDialog({ worker, onClose }: { worker: Jobworker; onClose: () => void }) {
   const { t, sectionName, companyName } = useApp();
-  const [range, setRange] = useState({ start: isoDay(subMonths(new Date(), 2)), end: isoDay(new Date()) });
+  const { range, preset, setRange } = useSavedRange('jobwork-report');
   const [report, setReport] = useState<JobworkReport | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
   const latestRequest = useRef(0);
@@ -92,7 +92,7 @@ export function JobworkReportDialog({ worker, onClose }: { worker: Jobworker; on
         </DialogHeader>
 
         <div className="flex flex-wrap items-center gap-2">
-          <DateRangePicker startDate={range.start} endDate={range.end} align="left" longRanges size="sm" onApply={(start, end) => setRange({ start, end })} />
+          <DateRangePicker startDate={range.start} endDate={range.end} preset={preset} align="left" longRanges size="sm" onApply={setRange} />
           <Button size="sm" variant="outline" className="ml-auto gap-1.5" disabled={!hasLines} onClick={downloadPdf}>
             <Download className="h-4 w-4" />{t('rpExportPdf')}
           </Button>

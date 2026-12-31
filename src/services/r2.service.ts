@@ -21,11 +21,17 @@ export async function presignPut(key: string, contentType: string) {
   return getSignedUrl(r2.client, new PutObjectCommand({ Bucket: r2.bucket, Key: bucketKey(key), ContentType: contentType }), { expiresIn: 900 });
 }
 
-/** A viewing link for 7 days (screens are often left open), or null while storage is not set up. */
+/**
+ * A viewing link for 7 days (screens are often left open), or null while storage is not set up.
+ * Signed as of the start of the day, so a photo keeps one address all day and the browser does not
+ * download it again on a page change, refresh or tab switch. It still works for at least 6 more days.
+ */
 export async function presignView(key: string | null) {
   const r2 = storage();
   if (!r2 || !key) return null;
-  return getSignedUrl(r2.client, new GetObjectCommand({ Bucket: r2.bucket, Key: bucketKey(key) }), { expiresIn: 7 * 24 * 60 * 60 }).catch(() => null);
+  const signingDate = new Date();
+  signingDate.setUTCHours(0, 0, 0, 0);
+  return getSignedUrl(r2.client, new GetObjectCommand({ Bucket: r2.bucket, Key: bucketKey(key) }), { expiresIn: 7 * 24 * 60 * 60, signingDate }).catch(() => null);
 }
 
 export async function signPhoto(photoKey: string | null, thumbKey: string | null) {

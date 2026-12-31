@@ -1,4 +1,5 @@
 import 'server-only';
+import { istToday } from '@/lib/dates';
 import { TOTAL_STEPS } from '@/lib/permissions';
 import { allStepIds, flowOf, stageRangesFor, stageSections, DEFAULT_STEP_CONFIG } from '@/lib/steps';
 import { listChallans } from './challan.service';
@@ -43,7 +44,10 @@ export async function readDashboard(from: string, to: string, hasMoney: boolean)
   const cfg = DEFAULT_STEP_CONFIG;
   const RANGES = stageRangesFor(cfg), flow = flowOf(cfg), total = flow.length, lastId = flow[total - 1], slots = Math.max(TOTAL_STEPS, ...allStepIds(cfg));
   const challans = await challansIn(from, to);
-  const prevLen = Math.max(1, Math.round((day0(to) - day0(from)) / DAY) + 1);
+  // "This Year" runs to 31 December: compare the days so far with the same number of days before, not a whole year.
+  const today = istToday();
+  const until = to > today && from <= today ? today : to;
+  const prevLen = Math.max(1, Math.round((day0(until) - day0(from)) / DAY) + 1);
   const prevTo = new Date(day0(from) - DAY + 5.5 * 3600_000).toISOString().slice(0, 10);
   const prevFrom = new Date(day0(from) - prevLen * DAY + 5.5 * 3600_000).toISOString().slice(0, 10);
   const prev = await challansIn(prevFrom, prevTo);
