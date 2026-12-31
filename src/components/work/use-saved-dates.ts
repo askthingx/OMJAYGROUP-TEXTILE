@@ -23,7 +23,7 @@ export function useSaved<T>(name: string, read: (saved: unknown) => T) {
   return [value, save] as const;
 }
 
-/** One screen's date filter: this year (1 January to 31 December) until the user picks something else. */
+/** One screen's date filter: the last 1 year (up to today) until the user picks something else. */
 export function useSavedRange(screen: string) {
   const [choice, saveChoice] = useSaved(`dates_${screen}`, parseChoice);
   const range = useMemo(() => resolveChoice(choice), [choice]);

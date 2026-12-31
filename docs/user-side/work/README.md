@@ -23,10 +23,10 @@ PDF headings are English, and the PDF font draws English letters only.
 
 ## Date filter and pages
 
-- Every date filter starts on **This Year** (1 January to 31 December). Delivery history opens on the day tapped, and picks one day from one
+- Every date filter starts on **Last 1 Year** (up to today). Delivery history opens on the day tapped, and picks one day from one
   calendar or several from a start and an end calendar.
 - What a user picks is kept per user and per screen in this browser, through refresh and sign out, until they change it.
-  A named choice ("Last 2 Months", "This Year") moves with the calendar; a Custom Range stays as picked.
+  A named choice ("Last 2 Months", "Last 1 Year") moves with the calendar; a Custom Range stays as picked.
 - A list's rows load together, so turning a page asks the server for nothing. The photos of the next two pages are
   fetched ahead, and a photo keeps one link for the whole day so it is not downloaded again.
 - Opening a challan and coming back keeps the list's search, stage card, party filter and page, until the browser tab

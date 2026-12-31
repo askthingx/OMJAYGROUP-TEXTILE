@@ -1,4 +1,4 @@
-import { endOfMonth, endOfYear, format, startOfMonth, startOfYear, subDays, subMonths } from 'date-fns';
+import { endOfMonth, format, startOfMonth, subDays, subMonths } from 'date-fns';
 
 /** The date filter's choices, and what a saved choice means on a given day. */
 
@@ -6,14 +6,14 @@ const FMT = 'yyyy-MM-dd';
 const DATE_OK = /^\d{4}-\d{2}-\d{2}$/;
 
 export type PresetKey =
-    'today' | 'yesterday' | 'last7' | 'last30' | 'this_month' | 'last_month' | 'last2m' | 'last3m' | 'last6m' | 'last1y' | 'this_year' | 'custom';
+    'today' | 'yesterday' | 'last7' | 'last30' | 'this_month' | 'last_month' | 'last2m' | 'last3m' | 'last6m' | 'last1y' | 'custom';
 
 export interface DateSpan { start: string; end: string }
 
 /** What is remembered: a named choice moves with the calendar, a custom range keeps its own dates. */
 export type DateChoice = { preset: Exclude<PresetKey, 'custom'> } | ({ preset: 'custom' } & DateSpan);
 
-export const DEFAULT_CHOICE: DateChoice = { preset: 'this_year' };
+export const DEFAULT_CHOICE: DateChoice = { preset: 'last1y' };
 
 export function computePreset(key: PresetKey, fullMonth = false, now = new Date()): DateSpan | null {
     const span = (start: Date, end: Date) => ({ start: format(start, FMT), end: format(end, FMT) });
@@ -28,7 +28,6 @@ export function computePreset(key: PresetKey, fullMonth = false, now = new Date(
         case 'last3m': return span(subMonths(now, 3), now);
         case 'last6m': return span(subMonths(now, 6), now);
         case 'last1y': return span(subMonths(now, 12), now);
-        case 'this_year': return span(startOfYear(now), endOfYear(now)); // 1 January to 31 December
         case 'custom': return null;
     }
 }

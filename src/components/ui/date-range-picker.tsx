@@ -25,7 +25,6 @@ const LONG_PRESETS: { key: PresetKey; label: string }[] = [
     { key: 'last3m', label: 'Last 3 Months' },
     { key: 'last6m', label: 'Last 6 Months' },
     { key: 'last1y', label: 'Last 1 Year' },
-    { key: 'this_year', label: 'This Year' },
 ];
 
 export function displayLabel(start: string, end: string): string {
@@ -73,7 +72,7 @@ export function DateRangePicker({
      *  and an empty `startDate`/`endDate` shows `allLabel` on the trigger instead of "Select dates". */
     onClear?: () => void;
     allLabel?: string;
-    /** Adds Last 2 / 3 / 6 Months, Last 1 Year and This Year to the presets (default off, so other screens are unchanged). */
+    /** Adds Last 2 / 3 / 6 Months, Last 1 Year to the presets (default off, so other screens are unchanged). */
     longRanges?: boolean;
     /** Trigger shows only the calendar icon (the range is in its tooltip); for crowded card headers. Off by default. */
     iconOnly?: boolean;

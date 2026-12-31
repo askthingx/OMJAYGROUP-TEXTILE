@@ -47,7 +47,7 @@ export async function readDashboard(from: string, to: string, hasMoney: boolean)
   const cfg = DEFAULT_STEP_CONFIG;
   const RANGES = stageRangesFor(cfg), flow = flowOf(cfg), total = flow.length, lastId = flow[total - 1], slots = Math.max(TOTAL_STEPS, ...allStepIds(cfg));
   const challans = await challansIn(from, to);
-  // "This Year" runs to 31 December: compare the days so far with the same number of days before, not a whole year.
+  // A range may run past today: compare the days so far with the same number of days before, not a whole year.
   const today = istToday();
   const until = to > today && from <= today ? today : to;
   const prevLen = Math.max(1, Math.round((day0(until) - day0(from)) / DAY) + 1);

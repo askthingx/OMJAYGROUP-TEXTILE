@@ -32,7 +32,7 @@ type Range = { start: string; end: string };
 const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 /** "Last N days", today included. */
 const rangeOfDays = (n: number): Range => ({ start: fmt(subDays(new Date(), Math.max(1, n) - 1)), end: fmt(new Date()) });
-/** Days of the range so far: days still to come ("This Year" runs to 31 December) are not counted. */
+/** Days of the range so far: days still to come (a range picked past today) are not counted. */
 const daysOfRange = ({ start, end }: Range) => {
   const today = fmt(new Date());
   const until = end > today && start <= today ? today : end;
