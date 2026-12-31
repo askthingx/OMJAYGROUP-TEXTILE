@@ -24,7 +24,7 @@ interface Row { id: string; is_active: boolean; created_at: string }
  * The list screen the Fabric and Jobwork tabs share (same look as the Client list): search, a table on a computer and cards on a
  * phone, paging, edit, an Active / Inactive switch and delete. Inactive rows sit under a collapsed row and cannot be picked for new work.
  */
-export function MasterList<T extends Row>({ api, listKey, refreshKey, columns, searchText, title, card, perms, labels, cards, onAdd, onEdit }: {
+export function MasterList<T extends Row>({ api, listKey, refreshKey, columns, searchText, title, card, perms, labels, cards, rowActions, onAdd, onEdit }: {
   /** `fabrics` or `jobworkers`: the route under /api/. */
   api: 'fabrics' | 'jobworkers';
   /** The array's name in the answer. */
@@ -41,6 +41,8 @@ export function MasterList<T extends Row>({ api, listKey, refreshKey, columns, s
   labels: { search: WorkKey; empty: WorkKey; noActive: WorkKey; inactive: WorkKey; add: WorkKey };
   /** A list with only a name or two reads better as a grid of cards than as one wide line per row: cards on every screen size. */
   cards?: boolean;
+  /** Extra buttons in front of a row's edit / delete. */
+  rowActions?: (r: T) => React.ReactNode;
   onAdd: () => void;
   onEdit: (r: T) => void;
 }) {
@@ -115,6 +117,7 @@ export function MasterList<T extends Row>({ api, listKey, refreshKey, columns, s
 
   const actions = (r: T) => (
     <div className="flex items-center justify-end gap-1.5">
+      {rowActions?.(r)}
       {perms.edit && (
         <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label={t('edit')} title={t('edit')} onClick={() => onEdit(r)}>
           <Pencil className="h-4 w-4" />

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { format, subDays, subMonths } from 'date-fns';
+import { format, subDays } from 'date-fns';
 import { ChevronDown, Clock, Coins, Package, RotateCcw, Truck, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
@@ -15,7 +15,9 @@ import { translateReason, type WorkKey } from '@/lib/i18n';
 import { sectionDef, type Section } from '@/lib/sections';
 import type { DashboardData as Dash } from '@/services/dashboard.service';
 import { flowOf, isFinished, lastDoneId, stageSections } from '@/lib/steps';
-import { DASH_DATES_PREFIX, useApp } from './provider';
+import { useApp } from './provider';
+import { CategoryInner } from './dashboard-category';
+import { useSaved, useSavedRange } from './use-saved-dates';
 import { EmptyState } from './ui-bits';
 import { CountUp } from './ui-flow';
 import { useIsMobile } from '@/hooks/use-is-mobile';
@@ -30,12 +32,21 @@ type Range = { start: string; end: string };
 const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 /** "Last N days", today included. */
 const rangeOfDays = (n: number): Range => ({ start: fmt(subDays(new Date(), Math.max(1, n) - 1)), end: fmt(new Date()) });
-const daysOfRange = (r: Range) => Math.max(1, Math.round((Date.parse(`${r.end}T00:00:00Z`) - Date.parse(`${r.start}T00:00:00Z`)) / 86_400_000) + 1);
+/** Days of the range so far: days still to come (a range picked past today) are not counted. */
+const daysOfRange = ({ start, end }: Range) => {
+  const today = fmt(new Date());
+  const until = end > today && start <= today ? today : end;
+  return Math.max(1, Math.round((Date.parse(`${until}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000) + 1);
+};
 const MAX_DAYS = 3650;
 const num = (n: number) => n.toLocaleString('en-IN');
 const inr = (n: number) => (n >= 10_000_000 ? `₹${(n / 10_000_000).toFixed(2)} Cr` : n >= 100_000 ? `₹${(n / 100_000).toFixed(1)} L` : `₹${Math.round(n).toLocaleString('en-IN')}`);
 /** Money per piece over the pieces that HAVE a rate, so an unpriced design never drags the average down. */
 const unit = (x: { money: number | null; ratedPieces: number }) => (x.ratedPieces ? (x.money ?? 0) / x.ratedPieces : 0);
+/** False when no piece has a rate. Its money is then unknown, not ₹0. */
+const hasRate = (row: { ratedPieces: number }) => row.ratedPieces > 0;
+/** True when the money covers only some of the pieces. */
+const isPartlyRated = (row: { ratedPieces: number; pieces: number }) => hasRate(row) && row.ratedPieces < row.pieces;
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.split(`{${k}}`).join(String(x)), s);
 
 /* ---- traffic lights: theme-aware via the --tx-* token layer (bar FILL, readable TEXT, chip BG) ---- */
@@ -69,7 +80,7 @@ interface Ctx {
   load: (r: Range) => Promise<Dash>;
   common: Range;
   own: Record<string, Range>;
-  setOwn: (id: string, r: Range | null) => void;
+  setOwn: (id: string, days: number | null) => void;
   /** Which collapsible groups are open (Parties and designs, Money start closed). */
   groups: Record<string, boolean>;
   setGroup: (k: string, open: boolean) => void;
@@ -156,7 +167,7 @@ function Box({ id, title, help, children, className, noDates }: {
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
             )}
-            <DaysInput compact highlight={!!own[id]} value={daysOfRange(range)} onApply={(n) => setOwn(id, rangeOfDays(n))} />
+            <DaysInput compact highlight={!!own[id]} value={daysOfRange(range)} onApply={(n) => setOwn(id, n)} />
           </div>
         )}
       </div>
@@ -205,8 +216,11 @@ function Kpis() {
   if (!data) return <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-[68px] animate-pulse rounded-[14px] bg-muted/40" />)}</div>;
   const k = data.kpis;
   const change = (c: number | null) => (c === null ? null : `${c > 0 ? '+' : ''}${c}%`);
+  const allPieces = data.parties.reduce((total, party) => total + party.pieces, 0);
+  const ratedPieces = data.parties.reduce((total, party) => total + party.ratedPieces, 0);
+  const moneyCoverage = ratedPieces < allPieces ? fill(t('dbRatedOf'), { a: num(ratedPieces), b: num(allPieces) }) : t('dbK1d');
   const items = [
-    { l: t('dbK1'), d: t('dbK1d'), v: k.money === null ? '—' : inr(k.money), ch: change(k.moneyChange), Icon: Coins, bg: BG.good, fg: TXT.good },
+    { l: t('dbK1'), d: moneyCoverage, v: k.money === null ? '—' : inr(k.money), ch: change(k.moneyChange), Icon: Coins, bg: BG.good, fg: TXT.good },
     { l: t('dbK2'), d: t('dbK2d'), v: <CountUp value={k.pieces} />, ch: change(k.piecesChange), Icon: Package, bg: soft('raw_receive'), fg: color('raw_receive') },
     { l: t('dbK3'), d: t('dbK3d'), v: `${k.deliveredPct}%`, ch: null, Icon: Truck, bg: soft('delivery'), fg: color('delivery') },
     { l: t('dbK4'), d: t('dbK4d'), v: k.avgDays === null ? '—' : String(Math.round(k.avgDays)), ch: null, Icon: Clock, bg: soft('machine'), fg: color('machine') },
@@ -395,7 +409,8 @@ function Notes({ onOpenRefinish }: { onOpenRefinish?: () => void }) {
     if (byRate.length > 1 && avg > 0) {
       const b = byRate[0], w = byRate[byRate.length - 1];
       L.push({ tone: 'good', title: fill(t('dbI2t'), { party: b.name }), text: fill(t('dbI2'), { party: b.name, n: num(b.pieces), rate: inr(unit(b)), x: (unit(b) / avg).toFixed(1) }), go: () => { setGroup('pd', true); setPick({ party: b.id }); jump('party'); } });
-      L.push({ tone: 'mid', title: fill(t('dbI6t'), { party: w.name }), text: fill(t('dbI6'), { party: w.name, rate: inr(unit(w)) }), go: () => { setGroup('pd', true); setPick({ party: w.id }); jump('party'); } });
+      // The note says "less than half the average", so it shows only when that is true.
+      if (unit(w) < avg / 2) L.push({ tone: 'mid', title: fill(t('dbI6t'), { party: w.name }), text: fill(t('dbI6'), { party: w.name, rate: inr(unit(w)) }), go: () => { setGroup('pd', true); setPick({ party: w.id }); jump('party'); } });
     }
     const dz = d.designs.filter((x) => x.money !== null && x.avgDays !== null && x.ratedPieces > 0);
     const avgR = dz.reduce((a, x) => a + (x.money ?? 0), 0) / Math.max(1, dz.reduce((a, x) => a + x.ratedPieces, 0));
@@ -497,6 +512,8 @@ const SeeAll = ({ shown, total, onClick }: { shown: number; total: number; onCli
 };
 
 type PartyRow = Dash['parties'][number];
+/** The tag for each client rank, in rank order. */
+const PAY_LABEL: WorkKey[] = ['dbPayWell', 'dbPayAvg', 'dbPayLess', 'dbNoRate'];
 function PartyInner({ d }: { d: Dash }) {
   const { t } = useApp();
   const { pick, setPick } = useDash();
@@ -507,7 +524,13 @@ function PartyInner({ d }: { d: Dash }) {
   const totP = d.parties.reduce((a, p) => a + p.ratedPieces, 0), totM = d.parties.reduce((a, p) => a + (p.money ?? 0), 0);
   const avg = totP ? totM / totP : 0;
   const rate = (p: PartyRow) => (money ? unit(p) : 0);
-  const rank = (p: PartyRow) => (!money ? 1 : rate(p) >= avg * 1.15 ? 0 : rate(p) < avg * 0.7 ? 2 : 1);
+  /** Best payer first: 0 pays well, 1 average, 2 pays less, 3 no rate to judge by. */
+  const rank = (p: PartyRow) => {
+    if (!money) return 1;
+    if (!hasRate(p)) return 3;
+    if (rate(p) >= avg * 1.15) return 0;
+    return rate(p) < avg * 0.7 ? 2 : 1;
+  };
   const key = { status: (p: PartyRow) => -rank(p) * 1e12 + (p.money ?? p.pieces), money: (p: PartyRow) => p.money ?? p.pieces, per: rate, pcs: (p: PartyRow) => p.pieces }[sort];
   const rows = [...d.parties].sort((a, b) => key(b) - key(a));
   const mx = Math.max(...rows.map((p) => (money ? p.money ?? 0 : p.pieces)), 1);
@@ -519,12 +542,13 @@ function PartyInner({ d }: { d: Dash }) {
       <button key={p.id} type="button" onClick={() => { setPick({ party: p.id }); if (close) setAll(false); }}
         className={cn('-mx-2 grid w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 rounded-[10px] border-t border-border px-2 py-2 text-left first:border-t-0 hover:bg-muted/40', sel.id === p.id && 'bg-muted/60')}>
         <b className="truncate text-[13.5px]">{p.name}</b>
-        <b className="num text-sm">{money ? inr(p.money ?? 0) : `${num(p.pieces)} ${t('dbPcs')}`}</b>
+        <b className="num text-sm">{!money ? `${num(p.pieces)} ${t('dbPcs')}` : hasRate(p) ? inr(p.money ?? 0) : '—'}</b>
         <span className="col-span-2"><Bar pct={((money ? p.money ?? 0 : p.pieces) / mx) * 100} fill={soft('raw_receive')} /></span>
         <span className="col-span-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
-          {money && <Tag tone={tone}>{t(rank(p) === 0 ? 'dbPayWell' : rank(p) === 2 ? 'dbPayLess' : 'dbPayAvg')}</Tag>}
-          {money && <span><b className="num text-foreground">{inr(r)}</b> {t('dbPerPiece')}</span>}
+          {money && <Tag tone={tone}>{t(PAY_LABEL[rank(p)])}</Tag>}
+          {money && hasRate(p) && <span><b className="num text-foreground">{inr(r)}</b> {t('dbPerPiece')}</span>}
           <span><b className="num text-foreground">{num(p.pieces)}</b> {t('dbPcs')}</span>
+          {money && isPartlyRated(p) && <span>{fill(t('dbRatedOf'), { a: num(p.ratedPieces), b: num(p.pieces) })}</span>}
         </span>
       </button>
     );
@@ -551,6 +575,7 @@ function designStats(d: Dash) {
   return { rate, days };
 }
 function quad(x: Dash['designs'][number], s: { rate: number; days: number }, money: boolean): { tone: Light | 'grey'; label: WorkKey } {
+  if (money && !hasRate(x)) return { tone: 'grey', label: 'dbNoRate' };
   const rich = money ? unit(x) >= s.rate : true, fast = (x.avgDays ?? s.days) <= s.days;
   return rich && fast ? { tone: 'good', label: 'dbBestQ' } : rich ? { tone: 'mid', label: 'dbPayQ' } : fast ? { tone: 'grey', label: 'dbFastQ' } : { tone: 'bad', label: 'dbWorstQ' };
 }
@@ -558,16 +583,18 @@ type DesignRow = Dash['designs'][number];
 function DesignInner({ d }: { d: Dash }) {
   const { t } = useApp();
   const { pick, setPick } = useDash();
-  const [sort, setSort] = useState<'status' | 'pcs' | 'per' | 'slow'>('status');
+  const [sort, setSort] = useState<'status' | 'pcs' | 'per' | 'slow'>('pcs');
   const [all, setAll] = useState(false);
   if (d.designs.length === 0) return <EmptyState title={t('dbEmpty')} />;
   const money = d.hasMoney, s = designStats(d);
   const per = (x: DesignRow) => (money ? unit(x) : 0);
-  const qr = (x: DesignRow) => ({ good: 0, mid: 1, grey: 2, bad: 3 })[quad(x, s, money).tone];
+  // A design with no rate cannot be judged, so it comes after the judged ones.
+  const qr = (x: DesignRow) => (money && !hasRate(x) ? 4 : { good: 0, mid: 1, grey: 2, bad: 3 }[quad(x, s, money).tone]);
   const key = { status: (x: DesignRow) => -qr(x) * 1e12 + x.pieces, pcs: (x: DesignRow) => x.pieces, per, slow: (x: DesignRow) => x.avgDays ?? 0 }[sort];
   const rows = [...d.designs].sort((a, b) => key(b) - key(a));
   const mx = Math.max(...rows.map((x) => x.pieces), 1);
   const sel = d.designs.find((x) => x.id === pick.design) ?? rows[0];
+  const totalPieces = d.designs.reduce((total, design) => total + design.pieces, 0);
   const opts: [typeof sort, WorkKey][] = money ? [['status', 'dbSortStatus'], ['pcs', 'dbSortPcs'], ['per', 'dbSortPer'], ['slow', 'dbSortSlow']] : [['pcs', 'dbSortPcs'], ['slow', 'dbSortSlow']];
   const row = (x: DesignRow, close?: boolean) => {
     const q = quad(x, s, money), l = light(x.avgDays ?? 0, 20, 30);
@@ -575,11 +602,15 @@ function DesignInner({ d }: { d: Dash }) {
       <button key={x.id} type="button" onClick={() => { setPick({ design: x.id }); if (close) setAll(false); }}
         className={cn('-mx-2 grid w-[calc(100%+1rem)] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 rounded-[10px] border-t border-border px-2 py-2 text-left first:border-t-0 hover:bg-muted/40', sel.id === x.id && 'bg-muted/60')}>
         <b className="truncate text-[13.5px]">{x.design_no}</b>
-        <b className="num text-sm">{money ? inr(x.money ?? 0) : `${num(x.pieces)} ${t('dbPcs')}`}</b>
+        <span className="num text-right text-sm">
+          <b>{num(x.pieces)} {t('dbPcs')}</b>
+          {money && hasRate(x) && <span className="ml-2 text-muted-foreground">{inr(x.money ?? 0)}</span>}
+        </span>
         <span className="col-span-2"><Bar pct={(x.pieces / mx) * 100} fill={soft('stitch')} /></span>
         <span className="col-span-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
           <Tag tone={q.tone}>{t(q.label)}</Tag>
-          {money && <span><b className="num text-foreground">{inr(per(x))}</b> {t('dbPerPiece')}</span>}
+          {money && hasRate(x) && <span><b className="num text-foreground">{inr(per(x))}</b> {t('dbPerPiece')}</span>}
+          {money && isPartlyRated(x) && <span>{fill(t('dbRatedOf'), { a: num(x.ratedPieces), b: num(x.pieces) })}</span>}
           {x.avgDays !== null && <span><b className="num" style={{ color: TXT[l] }}>{x.avgDays}</b> {t('dbAvgDays2')}</span>}
         </span>
       </button>
@@ -588,6 +619,7 @@ function DesignInner({ d }: { d: Dash }) {
   return (
     <>
       <Chips value={money || sort === 'pcs' || sort === 'slow' ? sort : 'pcs'} onChange={setSort} opts={opts} />
+      <p className="mb-1 text-xs text-muted-foreground">{t('stageTotal')}: <b className="num text-foreground">{num(totalPieces)}</b> {t('dbPcs')}</p>
       <TopList rows={rows.slice(0, TOP_N).map((x) => row(x))} />
       <SeeAll shown={TOP_N} total={rows.length} onClick={() => setAll(true)} />
       <AllDialog open={all} onClose={() => setAll(false)} title={t('dbDesignT')} count={rows.length} searchLabel={t('dbSearchDesign')}>
@@ -700,6 +732,7 @@ function QualityInner({ d }: { d: Dash }) {
   const rate = (r: Q) => (money ? unit(r) : 0);
   const backPct = (r: Q) => (r.pieces ? (r.back / r.pieces) * 100 : 0);
   const quad = (r: Q): { tone: Light | 'grey'; label: WorkKey; rank: number } => {
+    if (money && !hasRate(r)) return { tone: 'grey', label: 'dbNoRate', rank: 4 };
     const rich = money ? rate(r) >= avgRate : true, clean = backPct(r) <= avgBack;
     return rich && clean ? { tone: 'good', label: 'dbQBest', rank: 0 } : rich ? { tone: 'mid', label: 'dbQMid', rank: 1 } : clean ? { tone: 'grey', label: 'dbQLess', rank: 2 } : { tone: 'bad', label: 'dbQWorst', rank: 3 };
   };
@@ -710,7 +743,7 @@ function QualityInner({ d }: { d: Dash }) {
     return (
       <div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 border-t border-border py-2 first:border-t-0">
         <b className="truncate text-[13.5px]">{r.name}</b>
-        {money && <b className="num text-sm">{inr(rate(r))} <span className="text-xs font-normal text-muted-foreground">{t('dbPerPiece')}</span></b>}
+        {money && hasRate(r) && <b className="num text-sm">{inr(rate(r))} <span className="text-xs font-normal text-muted-foreground">{t('dbPerPiece')}</span></b>}
         <span className="col-span-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
           <Tag tone={q.tone}>{t(q.label)}</Tag>
           <span><b className="num" style={{ color: TXT[light(backPct(r), 3, 8)] }}>{fill(t('dbQBack'), { p: b })}</b></span>
@@ -741,7 +774,7 @@ function QualityInner({ d }: { d: Dash }) {
               <div key={r.id} className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.6fr)_auto] items-center gap-2.5 py-1.5 text-[12.5px]">
                 <span className="truncate font-semibold">{r.name}</span>
                 <Bar pct={((money ? r.money ?? 0 : r.pieces) / cmx) * 100} fill={TONE_FILL[q.tone]} h={14} />
-                <b className="num whitespace-nowrap text-right">{money ? inr(r.money ?? 0) : num(r.pieces)}</b>
+                <b className="num whitespace-nowrap text-right">{!money ? num(r.pieces) : hasRate(r) ? inr(r.money ?? 0) : '—'}</b>
               </div>
             );
           })}
@@ -982,30 +1015,18 @@ function Heading({ k }: { k: WorkKey }) {
 }
 
 /* ================= the tab ================= */
-const DATE_OK = /^\d{4}-\d{2}-\d{2}$/;
-const rangeOk = (r: unknown): r is Range => !!r && typeof r === 'object' && DATE_OK.test((r as Range).start) && DATE_OK.test((r as Range).end);
-/** The dates last set (page date and each box's own), so a refresh or a tab switch leaves them as they were. */
-function readSaved(key: string, sig: string): { common: Range; own: Record<string, Range> } | null {
-  try {
-    const v = JSON.parse(window.localStorage.getItem(key) ?? 'null');
-    if (!v || v.sig !== sig || !rangeOk(v.common)) return null;
-    const own: Record<string, Range> = {};
-    for (const [k, r] of Object.entries(v.own ?? {})) if (rangeOk(r)) own[k] = r;
-    return { common: v.common, own };
-  } catch { return null; }
+/** Each box's own "last N days", as saved. */
+function readBoxDays(saved: unknown): Record<string, number> {
+  if (!saved || typeof saved !== 'object') return {};
+  return Object.fromEntries(Object.entries(saved).filter((e): e is [string, number] => Number.isInteger(e[1]) && e[1] >= 1 && e[1] <= MAX_DAYS));
 }
 export function DashboardTab({ reloadKey, onOpenRefinish }: { reloadKey: number; onOpenRefinish?: () => void }) {
-  const { t, user } = useApp();
+  const { t } = useApp();
   const isMobile = useIsMobile();
-  const storeKey = `${DASH_DATES_PREFIX}dates`;
-  // Dates saved by one person are not reused for the next one on this computer.
-  const sig = user.name;
-  const [saved] = useState(() => (typeof window === 'undefined' ? null : readSaved(storeKey, sig)));
-  const [common, setCommon] = useState<Range>(saved?.common ?? { start: fmt(subMonths(new Date(), 2)), end: fmt(new Date()) });
-  const [own, setOwnAll] = useState<Record<string, Range>>(saved?.own ?? {});
-  useEffect(() => {
-    try { window.localStorage.setItem(storeKey, JSON.stringify({ sig, common, own })); } catch { /* private window: the dates just are not remembered */ }
-  }, [storeKey, sig, common, own]);
+  // The page date and each box's own days stay as the user left them (refresh, tab switch, sign out).
+  const { range: common, preset, setRange } = useSavedRange('dashboard');
+  const [boxDays, setBoxDays] = useSaved('dashboard-boxes', readBoxDays);
+  const own = useMemo(() => Object.fromEntries(Object.entries(boxDays).map(([id, n]) => [id, rangeOfDays(n)])), [boxDays]);
   const [pick, setPickState] = useState<Ctx['pick']>({ dept: null, party: null, design: null });
   const [groups, setGroups] = useState<Record<string, boolean>>({});
   /* One request per date range: boxes on the same dates share it. A save starts a fresh cache. */
@@ -1025,7 +1046,7 @@ export function DashboardTab({ reloadKey, onOpenRefinish }: { reloadKey: number;
 
   const ctx: Ctx = {
     load, common, own,
-    setOwn: (id, r) => setOwnAll((o) => { const n = { ...o }; if (r) n[id] = r; else delete n[id]; return n; }),
+    setOwn: (id, days) => { const next = { ...boxDays }; if (days) next[id] = days; else delete next[id]; setBoxDays(next); },
     groups, setGroup: (k, open) => setGroups((g) => ({ ...g, [k]: open })),
     pick, setPick: (p) => setPickState((s) => ({ ...s, ...p })),
   };
@@ -1042,8 +1063,8 @@ export function DashboardTab({ reloadKey, onOpenRefinish }: { reloadKey: number;
           </div>
           {/* The page date: choosing one puts every box back on it. */}
           <DateRangePicker
-            startDate={common.start} endDate={common.end} align="right" longRanges size={isMobile ? 'sm' : 'default'}
-            onApply={(start, end) => { setCommon({ start, end }); setOwnAll({}); toast.success(`${t('dbTitle')}: ${start} – ${end}`); }}
+            startDate={common.start} endDate={common.end} preset={preset} align="right" longRanges size={isMobile ? 'sm' : 'default'}
+            onApply={(start, end, chosen) => { setRange(start, end, chosen); setBoxDays({}); toast.success(`${t('dbTitle')}: ${start} – ${end}`); }}
           />
         </div>
         <Kpis />
@@ -1069,6 +1090,8 @@ export function DashboardTab({ reloadKey, onOpenRefinish }: { reloadKey: number;
           <PieBox /><FlowBox /><PayBox />
         </div>
         <Box id="time" title={t('dbTimeT')} help={t('dbTimeH')}>{(d) => <TimeInner d={d} />}</Box>
+        <Heading k="dbHCategory" />
+        <Box id="category" title={t('dbCatT')} help={t('dbCatH')}>{(d) => <CategoryInner rows={d.categories} />}</Box>
       </div>
     </DashCtx.Provider>
   );

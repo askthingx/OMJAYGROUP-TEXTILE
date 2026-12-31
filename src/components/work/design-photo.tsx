@@ -57,7 +57,7 @@ export function DesignPhoto({ thumbUrl, photoUrl, designNo, className, all }: {
       >
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt={designNo} className="h-full w-full object-cover" loading="lazy" />
+          <img src={src} alt={designNo} className="h-full w-full object-cover" decoding="sync" />
         ) : (
           <ImageIcon className="h-4 w-4 text-muted-foreground" />
         )}
