@@ -39,6 +39,8 @@ PDF headings are English, and the PDF font draws English letters only.
 
 - Every design line of a challan needs a category (4 of them; names in `src/lib/i18n.ts`). A category set in the
   design's add/edit form fills in by itself. Lines saved before categories use the design's, if it has one.
+- A stage card counts and lists the designs whose status is its own: a design waiting for Value Add ("Stitch Done") is
+  under Stitch, and one that has finished Value Add is under Ready for delivery.
 - With a stage card picked, a challan shows only the designs at that stage, with their quantity and amount. Under Value
   Add, "Select category" narrows it further. Undo is hidden on such a row; open the challan to work on it.
 - The Dashboard's Category analysis shows each category step by step.

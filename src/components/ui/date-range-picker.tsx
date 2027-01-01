@@ -32,12 +32,8 @@ export function displayLabel(start: string, end: string): string {
     const e = parse(end, FMT, new Date());
     if (!isValid(s) || !isValid(e)) return 'Select dates';
     if (start === end) return format(s, 'd MMM yyyy');
-    // Same month + year on both ends — "1–18 Sep 2026" reads the same as the
-    // full form without repeating "Sep 2026" twice. Different months (or
-    // years) keep the full "d MMM – d MMM yyyy" form.
-    const sameMonth = format(s, 'MMM yyyy') === format(e, 'MMM yyyy');
-    if (sameMonth) return `${format(s, 'd')}–${format(e, 'd MMM yyyy')}`;
-    return `${format(s, 'd MMM')} – ${format(e, 'd MMM yyyy')}`;
+    // Both dates in full: "1 Jan – 1 Jan 2027" does not say which year it starts in.
+    return `${format(s, 'd MMM yyyy')} – ${format(e, 'd MMM yyyy')}`;
 }
 
 /**
