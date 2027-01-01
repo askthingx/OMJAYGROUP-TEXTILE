@@ -31,7 +31,7 @@ export function DesignLines({ items, variant = 'chips', max = 3, className }: {
           const category = asCategory(i.category);
           return (
           <li key={i.design_id} className="flex items-center gap-2.5 px-2.5 py-1.5">
-            <DesignPhoto thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} all={items} className="h-9 w-9 rounded-lg" />
+            <DesignPhoto thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} all={items} className="h-9 w-9" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-bold">{t('design')}-{i.design_no}</span>
               {i.fabric && <span className="block truncate text-[length:var(--tx-fs-11,11px)] font-medium text-muted-foreground">{t('fabric')}: {i.fabric.name}</span>}

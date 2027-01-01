@@ -88,7 +88,7 @@ export function ChallanStatus({ challan }: { challan: Pick<Challan, 'challan_no'
           <ul className="divide-y rounded-md border">
             {challan.items.map((i) => (
               <li key={i.design_id} className="flex items-center gap-2.5 px-3 py-2">
-                <DesignPhoto thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} all={challan.items} className="h-9 w-9 shrink-0 rounded-md" />
+                <DesignPhoto thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} all={challan.items} className="h-9 w-9 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{i.design_no}</span>
                   <span className="block text-[length:var(--tx-fs-11,11px)] text-muted-foreground">{i.pieces} {t('pieces')}</span>

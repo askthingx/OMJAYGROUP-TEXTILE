@@ -77,8 +77,8 @@ export function DesignStrip({ items, className }: { items: StripItem[]; classNam
           <div className="relative">
             {current?.photoUrl ?? current?.thumbUrl
               // eslint-disable-next-line @next/next/no-img-element
-              ? <img src={(current?.photoUrl ?? current?.thumbUrl) as string} alt={current?.design_no} className="max-h-[65vh] w-full rounded-md border bg-muted object-contain" />
-              : <div className="flex h-60 items-center justify-center rounded-md border bg-muted"><ImageIcon className="h-8 w-8 text-muted-foreground" /></div>}
+              ? <img src={(current?.photoUrl ?? current?.thumbUrl) as string} alt={current?.design_no} className="max-h-[65vh] w-full rounded-[4px] border bg-muted object-contain" />
+              : <div className="flex h-60 items-center justify-center rounded-[4px] border bg-muted"><ImageIcon className="h-8 w-8 text-muted-foreground" /></div>}
             {count > 1 && (
               <>
                 <Button

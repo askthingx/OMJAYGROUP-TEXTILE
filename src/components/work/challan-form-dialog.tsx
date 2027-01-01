@@ -265,7 +265,7 @@ export function ChallanFormDialog({ open, onOpenChange, editing, onSaved }: {
                     <li key={l.key} className="t-shadow-sm flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl border border-border bg-card px-2 py-1.5">
                       {l.custom
                         ? <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-muted text-muted-foreground"><Tag className="h-4 w-4" /></span>
-                        : d && <DesignPhoto thumbUrl={d.thumbUrl} photoUrl={d.photoUrl} designNo={d.design_no} className="h-9 w-9 rounded-lg" />}
+                        : d && <DesignPhoto thumbUrl={d.thumbUrl} photoUrl={d.photoUrl} designNo={d.design_no} className="h-9 w-9" />}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-bold tabular-nums sm:text-sm">{l.custom ? l.name : d?.design_no ?? '…'}</span>
                         {l.custom && <span className="block text-[length:var(--tx-fs-10,10px)] font-medium text-muted-foreground">{t('custom')}</span>}
