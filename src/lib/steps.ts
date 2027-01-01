@@ -157,20 +157,30 @@ export function stageSections(cfg: StepConfig, withEmptyBuiltin = false): Stage[
 }
 
 /**
- * `steps_done` values that mean "the work is in this main step" (its next step is one of its own), for the flow's own flow.
- * With every step shown and in the default order it is the classic table. A main step with no shown step gets an empty range.
- * "Awaiting" (nothing done yet, `steps_done` 0) always exists, whichever steps are shown.
+ * The `steps_done` values of each main step's card: the LAST step done is one of its own, so a design is listed under the
+ * card its status is named after. One still waiting for a main step stays under the one before. The step that finishes the
+ * last main step before Delivery is "ready for delivery" and counts under Delivery. A card with nothing to show gets an
+ * empty range. "Awaiting" (nothing done yet, `steps_done` 0) always exists, whichever steps are shown.
  */
 export function stageRangesFor(cfg: StepConfig): Record<string, [number, number]> {
   const flow = flowOf(cfg), total = flow.length;
   // Awaiting = a challan nothing has been done on yet. It is always the first tile, whichever steps the flow shows.
   const out: Record<string, [number, number]> = { awaiting: [0, 0], delivered: [total, total] };
+  // `steps_done` of a design that is ready for delivery: everything before the first Delivery step is done.
+  const ready = flow.findIndex((id) => stepSection(cfg, id) === 'delivery');
   for (const st of stageSections(cfg, true)) {
-    const idx = flow.map((id, i) => (stepSection(cfg, id) === st.section ? i : -1)).filter((i) => i >= 0);
-    out[st.stage] = idx.length ? [idx[0] === 0 ? 1 : idx[0], idx[idx.length - 1]] : [-1, -1];
+    const at = sectionPositions(cfg, st.section);
+    const delivery = st.section === 'delivery';
+    const from = delivery ? Math.max(1, at[0]) : at[0] + 1;
+    const to = delivery ? at[at.length - 1] : Math.min(at[at.length - 1] + 1, ready - 1);
+    out[st.stage] = at.length && from <= to ? [from, to] : [-1, -1];
   }
   return out;
 }
+
+/** Where a main step's shown steps sit in the flow (0 = the first step). */
+export const sectionPositions = (cfg: StepConfig, key: string): number[] =>
+  flowOf(cfg).map((id, i) => (stepSection(cfg, id) === key ? i : -1)).filter((i) => i >= 0);
 
 /** The `steps_done` at which each main step's own work is finished (just past its last step in the flow). */
 export function stageDoneAtFor(cfg: StepConfig): Record<string, number> {

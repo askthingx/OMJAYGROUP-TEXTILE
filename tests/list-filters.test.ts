@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { categoryStats } from '../src/lib/category-stats';
 import { DEFAULT_CHOICE, parseChoice, resolveChoice, toChoice } from '../src/lib/date-range';
+import { DEFAULT_STEP_CONFIG, stageRangesFor } from '../src/lib/steps';
 import { narrowChallan } from '../src/lib/narrow-challan';
 import type { Challan, ChallanItem } from '../src/services/challan.service';
 import { pageNumbers } from '../src/lib/pagination';
@@ -41,6 +42,12 @@ const challan = {
   id: 'c', challan_date: '2026-12-01', steps_done: 6, total_pieces: 40, total_amount: 500, jobs: {},
   items: [line({}), line({ design_id: 'b', category: 2, pieces: 30, rate: 15, steps_done: 7 })],
 } as unknown as Challan;
+
+test('a stage card holds the designs whose status is its own', () => {
+  assert.deepEqual(stageRangesFor(DEFAULT_STEP_CONFIG), {
+    awaiting: [0, 0], check: [1, 3], machine: [4, 5], stitch: [6, 7], value_add: [8, 8], delivery: [9, 9], delivered: [10, 10],
+  });
+});
 
 test('a row under a stage card shows only the designs at that stage, with their quantity', () => {
   const row = narrowChallan(challan, (i) => i.steps_done === 7);

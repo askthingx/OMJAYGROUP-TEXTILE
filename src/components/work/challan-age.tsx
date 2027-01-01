@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { flowOf, stageRangesFor, type StepConfig } from '@/lib/steps';
+import { flowOf, sectionPositions, type StepConfig } from '@/lib/steps';
 import { useApp } from './provider';
 
 /** Whole days from a `YYYY-MM-DD` challan date to today (India), never negative. */
@@ -21,16 +21,18 @@ export function daysBetween(date: string, iso: string): number {
 }
 
 /**
- * True while any design of the challan is in Value Add and has been for more than `alertDays` (Settings): counted from the day the step before
- * Value Add (the last Stitch step) was finished. A design with no such date on record counts from the challan date.
+ * True while any design of the challan has been waiting for Value Add, or in it, for more than `alertDays` (Settings): counted from the day
+ * the step before Value Add (the last Stitch step) was finished. A design with no such date on record counts from the challan date.
  */
 export function isValueAddLate(
   cfg: StepConfig,
   c: { challan_date: string; items: { steps_done: number; done_at?: Record<number, string> }[] },
   alertDays: number,
 ): boolean {
-  const [lo, hi] = stageRangesFor(cfg).value_add ?? [-1, -1];
-  if (lo < 0) return false;
+  // Waiting counts too, unlike the Value Add card.
+  const at = sectionPositions(cfg, 'value_add');
+  if (!at.length) return false;
+  const lo = Math.max(1, at[0]), hi = at[at.length - 1];
   const before = flowOf(cfg)[lo - 1];
   return c.items.some((i) => {
     if (i.steps_done < lo || i.steps_done > hi) return false;
