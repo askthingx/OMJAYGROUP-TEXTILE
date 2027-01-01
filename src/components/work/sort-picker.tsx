@@ -18,12 +18,44 @@ export interface SortState {
   dir: SortDir;
 }
 
+/** The same field again turns the order around; another field starts in its own direction. */
+const nextSort = (field: Pick<SortField, 'key' | 'defaultDir'>, current: SortState): SortState => (field.key === current.key
+  ? { key: field.key, dir: current.dir === 'asc' ? 'desc' : 'asc' }
+  : { key: field.key, dir: field.defaultDir });
+
+/** A table heading that sorts by its column. `reversed`: the column shows the opposite of what is sorted (age for date). */
+export function SortHeading({ sortKey, label, defaultDir = 'asc', value, onChange, reversed, className }: {
+  sortKey: string;
+  label: string;
+  defaultDir?: SortDir;
+  value: SortState;
+  onChange: (v: SortState) => void;
+  reversed?: boolean;
+  className?: string;
+}) {
+  const on = sortKey === value.key;
+  const up = (value.dir === 'asc') !== !!reversed;
+  const direction = up ? ArrowUp : ArrowDown;
+  const Arrow = on ? direction : ArrowUpDown;
+  return (
+    <th className={cn('px-3 py-2 text-left font-semibold', className)} aria-sort={on ? (up ? 'ascending' : 'descending') : undefined}>
+      <button
+        type="button" onClick={() => onChange(nextSort({ key: sortKey, defaultDir }, value))}
+        className={cn('inline-flex items-center gap-1 rounded-md uppercase tracking-wide hover:text-foreground', on && 'text-foreground')}
+      >
+        {label}<Arrow className={cn('h-3.5 w-3.5 shrink-0', !on && 'opacity-40')} />
+      </button>
+    </th>
+  );
+}
+
 /**
- * Sort control for the challan / refinish lists: one dropdown listing the sortable fields.
+ * Sort control for the challan / refinish cards (the tables sort from their headings): one dropdown of fields.
  * The active field carries an up/down arrow — tap it again to flip the direction; tap another
  * field to switch to it in that field's natural direction. Visually matches PartyFilter.
  */
-export function SortPicker({ fields, value, onChange }: {
+export function SortPicker({ fields, value, onChange, className }: {
+  className?: string;
   fields: SortField[];
   value: SortState;
   onChange: (v: SortState) => void;
@@ -32,17 +64,14 @@ export function SortPicker({ fields, value, onChange }: {
   const active = fields.find((f) => f.key === value.key) ?? fields[0];
   const ActiveArrow = value.dir === 'asc' ? ArrowUp : ArrowDown;
 
-  const pick = (f: SortField) =>
-    onChange(f.key === value.key
-      ? { key: f.key, dir: value.dir === 'asc' ? 'desc' : 'asc' }
-      : { key: f.key, dir: f.defaultDir });
+  const pick = (f: SortField) => onChange(nextSort(f, value));
 
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button
           type="button" variant="outline" aria-label={t('sortBy')}
-          className="h-9 w-[9.5rem] max-w-full justify-between px-3 font-normal max-md:w-auto max-md:flex-1"
+          className={cn('h-9 w-[9.5rem] max-w-full justify-between px-3 font-normal max-md:w-auto max-md:flex-1', className)}
         >
           <span className="flex min-w-0 items-center gap-1.5">
             <span className="truncate">{active.label}</span>

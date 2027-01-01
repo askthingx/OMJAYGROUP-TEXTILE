@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { useKept } from '@/hooks/use-kept';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 
 /**
@@ -11,28 +12,31 @@ import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
  *
  * `appliedSearch`, `page` and `pageSize` are what the fetch should depend on;
  * `search` is only the input's value.
+ *
+ * With `keepAs`, the search and the page are still there after leaving the screen and coming back.
  */
-export function useListQuery(initialPageSize: number = DEFAULT_PAGE_SIZE) {
-  const [search, setSearch] = useState('');
-  const [appliedSearch, setAppliedSearch] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(initialPageSize);
+export function useListQuery(initialPageSize: number = DEFAULT_PAGE_SIZE, keepAs: string | null = null) {
+  const [search, setSearch] = useKept(keepAs && `${keepAs}_search`, '');
+  const [appliedSearch, setAppliedSearch] = useState(search);
+  const [page, setPage] = useKept(keepAs && `${keepAs}_page`, 1);
+  const [pageSize, setPageSize] = useKept(keepAs && `${keepAs}_size`, initialPageSize);
   const [total, setTotal] = useState(0);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const onSearchChange = useCallback((value: string) => {
     setSearch(value);
+    setPage(1);
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
     debounceTimer.current = setTimeout(() => {
       setPage(1);
       setAppliedSearch(value);
     }, 400);
-  }, []);
+  }, [setSearch, setPage]);
 
   const onPageSizeChange = useCallback((value: string) => {
     setPage(1);
     setPageSize(parseInt(value, 10));
-  }, []);
+  }, [setPage, setPageSize]);
 
   const derived = useMemo(() => {
     const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -43,10 +47,10 @@ export function useListQuery(initialPageSize: number = DEFAULT_PAGE_SIZE) {
     };
   }, [total, page, pageSize]);
 
-  const prevPage = useCallback(() => setPage((p) => Math.max(1, p - 1)), []);
+  const prevPage = useCallback(() => setPage((p) => Math.max(1, p - 1)), [setPage]);
   const nextPage = useCallback(
     () => setPage((p) => Math.min(Math.max(1, Math.ceil(total / pageSize)), p + 1)),
-    [total, pageSize],
+    [total, pageSize, setPage],
   );
 
   /** Build the shared `?search=&page=&pageSize=` params onto an existing set. */

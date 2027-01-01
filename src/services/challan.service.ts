@@ -8,6 +8,7 @@ import {
   labels, movements, refinishes, users,
 } from '@/db/schema';
 import type { Access } from '@/lib/access';
+import { asCategory } from '@/lib/categories';
 import { ApiError, assertId } from '@/lib/api';
 import { istToday } from '@/lib/dates';
 import { isJobGroup, type Job, type JobGroup } from '@/lib/jobwork';
@@ -32,6 +33,8 @@ export interface ChallanItem {
   photoUrl: string | null;
   /** Typed by name on the challan (no photo); not in the Designs tab. */
   is_custom: boolean;
+  /** This line's category (1 to 4), else the design's own; null = none set. */
+  category: number | null;
   /** How many steps THIS design has finished (0..10); the challan's own count is the slowest design's. */
   steps_done: number;
   /** Undo counts and step remarks of this design alone (same meaning as on the challan). */
@@ -67,6 +70,8 @@ export interface Challan {
   has_refinish: boolean;
   /** Labels put on the challan, in the order they were picked. */
   labels: Label[];
+  /** A list row showing only some of the designs, because a stage card or category is picked. */
+  partial?: boolean;
   /** When each step every design has finished was done (the latest design), by step ID. */
   done_at: Record<number, string>;
   /** Job work per main step (the first design that has it). */
@@ -85,7 +90,7 @@ export interface ChallanInput {
   challanNo?: unknown;
 }
 
-type ItemInput = { designId?: unknown; customName?: unknown; pieces?: unknown; rate?: unknown; fabricId?: unknown };
+type ItemInput = { designId?: unknown; customName?: unknown; pieces?: unknown; rate?: unknown; fabricId?: unknown; category?: unknown };
 
 const CONFIG = DEFAULT_STEP_CONFIG;
 const stepsDoneOf = (items: { steps_done: number }[]) => (items.length ? Math.min(...items.map((i) => i.steps_done)) : 0);
@@ -120,7 +125,7 @@ async function readChallans(where: SQL | undefined): Promise<Challan[]> {
 
   const lines = await db.select({
     id: challanItems.id, challanId: challanItems.challanId, design_id: challanItems.designId, pieces: challanItems.pieces, rate: challanItems.rate,
-    design_no: designs.designNo, photoKey: designs.photoKey, thumbKey: designs.thumbKey, is_custom: designs.isCustom,
+    design_no: designs.designNo, photoKey: designs.photoKey, thumbKey: designs.thumbKey, is_custom: designs.isCustom, category: challanItems.category, designCategory: designs.category,
     fabricId: fabrics.id, fabricName: fabrics.name,
   }).from(challanItems)
     .innerJoin(designs, eq(designs.id, challanItems.designId))
@@ -194,7 +199,7 @@ async function readChallans(where: SQL | undefined): Promise<Challan[]> {
       }
       return {
         design_id: l.design_id, design_no: l.design_no, pieces: l.pieces, rate: l.rate === null ? null : Number(l.rate),
-        ...signed.get(l.design_id)!, is_custom: l.is_custom, steps_done, reverse_counts, remarks, remark_edits: edited[l.id] ?? {},
+        ...signed.get(l.design_id)!, is_custom: l.is_custom, category: l.category ?? l.designCategory, steps_done, reverse_counts, remarks, remark_edits: edited[l.id] ?? {},
         fabric: l.fabricId ? { id: l.fabricId, name: l.fabricName! } : null, done_at, jobs,
       };
     }).sort((a, b) => a.design_no.localeCompare(b.design_no, undefined, { numeric: true }));
@@ -276,6 +281,7 @@ function cleanInput(input: ChallanInput) {
     pieces: Number(i.pieces),
     rate: i.rate === undefined || i.rate === null || String(i.rate).trim() === '' ? null : Math.round(Number(i.rate) * 100) / 100,
     fabricId: i.fabricId ? String(i.fabricId) : null,
+    category: asCategory(i.category),
   }));
   if (items.length === 0) throw new ApiError('Add at least one design');
   for (const i of items) {
@@ -286,6 +292,7 @@ function cleanInput(input: ChallanInput) {
     if (!Number.isInteger(i.pieces) || i.pieces < 1 || i.pieces > 1_000_000) throw new ApiError('Pieces must be a whole number of 1 or more');
     if (i.rate !== null && (!Number.isFinite(i.rate) || i.rate < 0 || i.rate > 100_000_000)) throw new ApiError('Rate must be a number, 0 or more');
     if (i.fabricId && !isUuid(i.fabricId)) throw new ApiError('A selected fabric was not found', 404);
+    if (i.category === null) throw new ApiError('Select a category for every design');
   }
   const labelIds = Array.from(new Set((Array.isArray(input.labelIds) ? input.labelIds : []).map(String))).slice(0, 30);
   if (labelIds.some((l) => !isUuid(l))) throw new ApiError('A selected label was not found', 404);
@@ -317,8 +324,8 @@ async function resolveLines(tx: Tx, userId: string, c: Cleaned, requireActive: b
   return lines;
 }
 
-const lineValues = (l: { pieces: number; rate: number | null; fabricId: string | null }, position: number) => ({
-  pieces: l.pieces, rate: l.rate === null ? null : l.rate.toFixed(2), fabricId: l.fabricId, position,
+const lineValues = (l: { pieces: number; rate: number | null; fabricId: string | null; category: number | null }, position: number) => ({
+  pieces: l.pieces, rate: l.rate === null ? null : l.rate.toFixed(2), fabricId: l.fabricId, category: l.category, position,
 });
 
 export async function createChallan(access: Access, input: ChallanInput): Promise<Challan> {

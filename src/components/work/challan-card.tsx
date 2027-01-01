@@ -106,7 +106,7 @@ export function ChallanCard({ challan, compact, onAction, onHistory, onEdit, onD
     );
   }
 
-  // Dashboard phone card: a small, calm row — lead photo, number, party · pieces · age, the designs,
+  // Dashboard phone card: a calm row — a big square lead photo (tap to see it whole; the number written in its corner stays in view), number, party · pieces · age, the designs,
   // the status, and a "⋯" menu for Edit / Delete. Tapped to open the challan's dedicated page.
   const menu: RowMenuItem[] = [];
   if (onEdit && canEdit) menu.push({ key: 'edit', label: t('edit'), icon: Pencil, onSelect: () => onEdit(challan) });
@@ -123,9 +123,9 @@ export function ChallanCard({ challan, compact, onAction, onHistory, onEdit, onD
         className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left transition hover:bg-muted/30 md:gap-3 md:px-3 md:py-2.5"
       >
         {lead ? (
-          <DesignPhoto thumbUrl={lead.thumbUrl} photoUrl={lead.photoUrl} designNo={lead.design_no} all={challan.items} className="h-9 w-9 shrink-0 rounded-lg md:h-11 md:w-11 md:rounded-xl" />
+          <DesignPhoto thumbUrl={lead.thumbUrl} photoUrl={lead.photoUrl} designNo={lead.design_no} all={challan.items} className="h-20 w-20 md:h-24 md:w-24 [&_img]:object-right-bottom" />
         ) : (
-          <span className="h-9 w-9 shrink-0 rounded-lg bg-muted md:h-11 md:w-11 md:rounded-xl" />
+          <span className="h-20 w-20 shrink-0 rounded-[4px] bg-muted md:h-24 md:w-24" />
         )}
         <div className="min-w-0 flex-1 space-y-0.5 md:space-y-1">
           <div className="flex min-w-0 items-center gap-1.5">
@@ -138,6 +138,9 @@ export function ChallanCard({ challan, compact, onAction, onHistory, onEdit, onD
             {isAdmin && challan.total_amount !== null && <span className="num font-bold text-foreground">{money(challan.total_amount)}</span>}
           </div>
           <DesignLines items={challan.items} max={2} className="max-md:[&_span]:!text-[length:var(--tx-fs-10,10px)]" />
+          {challan.notes && (
+            <span className="block text-[length:var(--tx-fs-10,10px)] text-muted-foreground md:text-xs [overflow-wrap:anywhere]">{t('notes')}: {challan.notes}</span>
+          )}
         </div>
       </button>
       {/* Right column: the "⋯" menu on top, the status under it. */}
@@ -147,9 +150,6 @@ export function ChallanCard({ challan, compact, onAction, onHistory, onEdit, onD
       </div>
       </div>
 
-      {challan.notes && (
-        <p className="px-2 pb-1.5 pl-[52px] text-[length:var(--tx-fs-10,10px)] text-muted-foreground md:px-3 md:pb-2 md:pl-[62px] md:text-xs [overflow-wrap:anywhere]">{t('notes')}: {challan.notes}</p>
-      )}
     </Card>
   );
 }

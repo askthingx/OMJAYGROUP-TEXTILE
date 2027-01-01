@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ROLE_KEYS } from '@/lib/access-rules';
 import { LANG_OPTIONS } from '@/lib/i18n';
-import { DASH_DATES_PREFIX, useApp } from './provider';
+import { useApp } from './provider';
 
 /**
  * The app header, in the warm look:
@@ -31,11 +31,7 @@ export function AppHeader({ title, subtitle, avatarText, accent, actions, menu, 
   const menuText = useT();
   const { user, isAdmin, t, theme, setTheme, lang, setLang, fontSize, setFontSize } = useApp();
 
-  const logout = () => {
-    // The Dashboard dates are forgotten on sign out, so the next person starts from the default range.
-    try { Object.keys(localStorage).filter((k) => k.startsWith(DASH_DATES_PREFIX)).forEach((k) => localStorage.removeItem(k)); } catch { /* storage blocked */ }
-    void signOut();
-  };
+  const logout = () => { void signOut(); };
   const links = [
     ...(isAdmin ? [{ href: '/users', Icon: Users, label: menuText('usersRights') }, { href: '/settings', Icon: Settings, label: menuText('settings') }] : []),
   ];

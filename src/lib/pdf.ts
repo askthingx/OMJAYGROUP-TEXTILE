@@ -18,11 +18,11 @@ export interface ClientReportPdfInput {
     returns: { pieces: number; rate: number };
     byDesign: { design_no: string; orders: number; pieces: number; amount: number | null }[];
     /** `date` is pre-formatted; `status` is the real stage label (as shown on screen); `delivered` tints it. */
-    orders: { challan_no: string; date: string; pieces: number; amount: number | null; status: string; delivered: boolean }[];
+    orders: { challan_no: string; designs: string; date: string; pieces: number; amount: number | null; status: string; delivered: boolean }[];
     /** Which blocks to include (chosen in the download popover). */
     sections: { summary: boolean; byDesign: boolean; orders: boolean; returns: boolean };
     /** Which optional columns of each table to include (identity columns are always on). */
-    orderCols: { date: boolean; pieces: boolean; amount: boolean; status: boolean };
+    orderCols: { designs: boolean; date: boolean; pieces: boolean; amount: boolean; status: boolean };
     designCols: { orders: boolean; pieces: boolean; amount: boolean };
 }
 
@@ -174,6 +174,7 @@ export function generateClientReportPDF(input: ClientReportPdfInput) {
         const defs: Col<typeof orders[number]>[] = [
             { h: 'No.', align: 'left', get: (_o, i) => String(i + 1) },
             { h: 'Challan', align: 'left', get: (o) => o.challan_no },
+            ...(orderCols.designs ? [{ h: 'Design no.', align: 'left', get: (o: typeof orders[number]) => o.designs } as Col<typeof orders[number]>] : []),
             ...(orderCols.date ? [{ h: 'Date', align: 'left', get: (o: typeof orders[number]) => o.date } as Col<typeof orders[number]>] : []),
             ...(orderCols.pieces ? [{ h: 'Pieces', align: 'right', get: (o: typeof orders[number]) => n(o.pieces) } as Col<typeof orders[number]>] : []),
             ...(hasMoney && orderCols.amount ? [{ h: 'Amount', align: 'right', get: (o: typeof orders[number]) => (o.amount === null ? '—' : money(o.amount)) } as Col<typeof orders[number]>] : []),

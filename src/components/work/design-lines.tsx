@@ -1,11 +1,12 @@
 'use client';
 
+import { asCategory, categoryKey } from '@/lib/categories';
 import { cn } from '@/lib/utils';
 import { useApp } from './provider';
 import { DesignPhoto } from './design-photo';
 import { money } from './challan-age';
 
-interface LineItem { design_id: string; design_no: string; pieces: number; rate?: number | null; thumbUrl: string | null; photoUrl: string | null; fabric?: { name: string } | null }
+interface LineItem { design_id: string; design_no: string; pieces: number; rate?: number | null; thumbUrl: string | null; photoUrl: string | null; fabric?: { name: string } | null; category?: number | null }
 
 /**
  * What was ordered, in words: each design's number and how many pieces of it. A person scanning the
@@ -26,12 +27,16 @@ export function DesignLines({ items, variant = 'chips', max = 3, className }: {
   if (variant === 'list') {
     return (
       <ul className={cn('divide-y divide-border rounded-xl border border-border bg-background/60', className)}>
-        {items.map((i) => (
+        {items.map((i) => {
+          const category = asCategory(i.category);
+          return (
           <li key={i.design_id} className="flex items-center gap-2.5 px-2.5 py-1.5">
-            <DesignPhoto thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} all={items} className="h-9 w-9 rounded-lg" />
+            <DesignPhoto thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} all={items} className="h-9 w-9" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-bold">{t('design')}-{i.design_no}</span>
               {i.fabric && <span className="block truncate text-[length:var(--tx-fs-11,11px)] font-medium text-muted-foreground">{t('fabric')}: {i.fabric.name}</span>}
+              {/* Undefined where the list has no categories at all (not a challan). */}
+              {i.category !== undefined && <span className="block truncate text-[length:var(--tx-fs-11,11px)] font-medium text-muted-foreground">{t('category')}: <b className="font-semibold text-foreground">{category ? t(categoryKey(category)) : t('noCategory')}</b></span>}
             </span>
             <span className="shrink-0 text-right">
               <span className="num block text-sm font-bold tabular-nums">{i.pieces} <span className="text-[length:var(--tx-fs-11,11px)] font-medium text-muted-foreground">{t('pieces')}</span></span>
@@ -40,7 +45,8 @@ export function DesignLines({ items, variant = 'chips', max = 3, className }: {
               )}
             </span>
           </li>
-        ))}
+          );
+        })}
       </ul>
     );
   }

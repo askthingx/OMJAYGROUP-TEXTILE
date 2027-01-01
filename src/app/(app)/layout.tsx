@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const jar = await cookies();
   return (
     <AppProvider
-      user={{ name: context.user.name, role: context.user.role }}
+      user={{ id: context.user.id, name: context.user.name, role: context.user.role }}
       companyName={context.settings?.companyName ?? DEFAULT_NAME}
       alerts={{ overdueDays: context.settings?.overdueDays ?? 30, valueAddDays: context.settings?.valueAddAlertDays ?? 5 }}
       perms={access!.perms}

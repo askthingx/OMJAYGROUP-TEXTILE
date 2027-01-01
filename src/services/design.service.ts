@@ -4,6 +4,7 @@ import { and, count, desc, eq, gte, ilike, isNull, lte, ne, type SQL } from 'dri
 import { db, type Tx } from '@/db';
 import { challanItems, challans, designs } from '@/db/schema';
 import { ApiError, assertId, uniqueViolation } from '@/lib/api';
+import { asCategory } from '@/lib/categories';
 import { dayEnd, dayStart } from '@/lib/dates';
 import type { PageParams } from '@/lib/pagination';
 import { likeLiteral } from '@/lib/rules';
@@ -17,6 +18,8 @@ export interface Design {
   photo_key: string | null;
   thumb_key: string | null;
   is_active: boolean;
+  /** 1 to 4, or null. */
+  category: number | null;
   created_at: string;
   /** Signed view links, made at read time (the database only stores keys). */
   photoUrl: string | null;
@@ -30,7 +33,7 @@ export interface DesignPhotoInput {
 
 const columns = {
   id: designs.id, design_no: designs.designNo, photo_key: designs.photoKey, thumb_key: designs.thumbKey,
-  is_active: designs.isActive, created_at: designs.createdAt,
+  is_active: designs.isActive, category: designs.category, created_at: designs.createdAt,
 };
 type Row = Omit<Design, 'created_at' | 'photoUrl' | 'thumbUrl'> & { created_at: Date };
 const withUrls = async (row: Row): Promise<Design> => ({ ...row, created_at: row.created_at.toISOString(), ...(await signPhoto(row.photo_key, row.thumb_key)) });
@@ -116,18 +119,19 @@ export async function resolveCustom(tx: Tx, userId: string, rawName: unknown): P
 }
 
 /** The number is automatic unless the caller typed one; either way it is unique. */
-export async function createDesign(userId: string, input: DesignPhotoInput & { designNo?: unknown }): Promise<Design> {
+export async function createDesign(userId: string, input: DesignPhotoInput & { designNo?: unknown; category?: unknown }): Promise<Design> {
   if (!input.photoKey) throw new ApiError('Add a photo for the design');
   const photo = await cleanPhoto(input);
   const typed = cleanCustom(input.designNo);
+  const category = asCategory(input.category);
 
   // A typed number an earlier challan used as a custom design: that hidden design becomes this real one.
   const [custom] = typed ? await db.select({ id: designs.id }).from(designs).where(and(liveNumber(typed), eq(designs.isCustom, true))) : [];
   const row = await insertNumbered('design', typed, async (tx, designNo) => {
     const [saved] = custom
-      ? await tx.update(designs).set({ ...photo, isCustom: false }).where(eq(designs.id, custom.id)).returning(columns)
-      : await tx.insert(designs).values({ ...photo, designNo, createdBy: userId }).returning(columns);
-    await audit({ userId, action: 'create', entity: 'designs', entityId: saved.id, after: { designNo: saved.design_no, ...photo } }, tx);
+      ? await tx.update(designs).set({ ...photo, category, isCustom: false }).where(eq(designs.id, custom.id)).returning(columns)
+      : await tx.insert(designs).values({ ...photo, designNo, category, createdBy: userId }).returning(columns);
+    await audit({ userId, action: 'create', entity: 'designs', entityId: saved.id, after: { designNo: saved.design_no, category, ...photo } }, tx);
     return saved;
   });
   return withUrls(row);
@@ -153,14 +157,15 @@ async function change(userId: string, id: string, values: Partial<typeof designs
   return withUrls(row);
 }
 
-/** A new number, a new photo, or both. Challans point at the design by id, so they follow at once. */
-export async function updateDesign(userId: string, id: string, input: DesignPhotoInput & { designNo?: unknown }) {
+/** A new number, photo or category. Challans point at the design by id, so they follow at once. */
+export async function updateDesign(userId: string, id: string, input: DesignPhotoInput & { designNo?: unknown; category?: unknown }) {
   assertId(id, 'Design');
   const photo = input.photoKey ? await cleanPhoto(input, id) : null;
   const designNo = cleanCustom(input.designNo);
-  if (!photo && !designNo) throw new ApiError('Change the number or add a photo');
+  const category = input.category === undefined ? undefined : asCategory(input.category);
+  if (!photo && !designNo && category === undefined) throw new ApiError('Change the number, photo or category');
   if (designNo?.includes('*')) throw new ApiError('The design number cannot contain *');
-  return change(userId, id, { ...photo, ...(designNo ? { designNo } : {}) });
+  return change(userId, id, { ...photo, ...(designNo ? { designNo } : {}), ...(category === undefined ? {} : { category }) });
 }
 
 export async function setDesignActive(userId: string, id: string, isActive: boolean) {

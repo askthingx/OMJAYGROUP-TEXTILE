@@ -150,6 +150,8 @@ export const designs = pgTable('designs', {
   isCustom: boolean('is_custom').notNull().default(false),
   photoKey: text('photo_key'),
   thumbKey: text('thumb_key'),
+  /** 1 to 4, or none. See lib/categories. */
+  category: smallint('category'),
   isActive: isActive(),
   createdBy: userRef('created_by').notNull(),
   createdAt: createdAt(),
@@ -224,6 +226,8 @@ export const challanItems = pgTable('challan_items', {
   fabricId: uuid('fabric_id').references(() => fabrics.id),
   pieces: integer('pieces').notNull(),
   rate: numeric('rate', { precision: 12, scale: 2 }),
+  /** 1 to 4; empty only on lines saved before categories. */
+  category: smallint('category'),
   position: smallint('position').notNull().default(0),
   ...softDelete(),
 }, (t) => [

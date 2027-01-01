@@ -132,7 +132,7 @@ export function RefinishStation({ onTint }: { onTint?: (color: string | undefine
           <div className="flex items-center gap-2.5">
             <div className="flex shrink-0 gap-1.5">
               {job.items.slice(0, 3).map((i) => (
-                <DesignPhoto key={i.design_id} thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} all={job.items} className="h-12 w-12 rounded-[10px]" />
+                <DesignPhoto key={i.design_id} thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} all={job.items} className="h-12 w-12" />
               ))}
             </div>
             <span className="flex-1" />

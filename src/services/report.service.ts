@@ -8,6 +8,8 @@ export interface ReportOrder {
   id: string;
   challan_no: string;
   challan_date: string;
+  /** The designs on this challan, with the pieces of each. */
+  designs: { design_no: string; pieces: number }[];
   pieces: number;
   amount: number | null;
   steps_done: number;
@@ -95,6 +97,7 @@ export async function clientReport(partyId: string, from: string, to: string): P
 
     return {
       id: c.id, challan_no: c.challan_no, challan_date: c.challan_date,
+      designs: c.items.map(({ design_no, pieces }) => ({ design_no, pieces })),
       pieces: c.total_pieces, amount: c.total_amount, steps_done: c.steps_done,
       delivered, ageDays: ageOf(c.challan_date), turnaroundDays,
     };

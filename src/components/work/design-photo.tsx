@@ -51,13 +51,13 @@ export function DesignPhoto({ thumbUrl, photoUrl, designNo, className, all }: {
         }}
         aria-label={designNo}
         className={cn(
-          'relative shrink-0 overflow-hidden rounded-md border bg-muted flex items-center justify-center h-11 w-11 cursor-zoom-in',
+          'relative shrink-0 overflow-hidden rounded-[4px] border bg-muted flex items-center justify-center h-11 w-11 cursor-zoom-in',
           className,
         )}
       >
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt={designNo} className="h-full w-full object-cover" loading="lazy" />
+          <img src={src} alt={designNo} className="h-full w-full object-cover" decoding="sync" />
         ) : (
           <ImageIcon className="h-4 w-4 text-muted-foreground" />
         )}
@@ -73,7 +73,7 @@ export function DesignPhoto({ thumbUrl, photoUrl, designNo, className, all }: {
           <div className="relative">
             {(current.photoUrl ?? current.thumbUrl) && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={(current.photoUrl ?? current.thumbUrl) as string} alt={current.design_no} className="max-h-[70vh] w-full rounded-md border object-contain bg-muted" />
+              <img src={(current.photoUrl ?? current.thumbUrl) as string} alt={current.design_no} className="max-h-[70vh] w-full rounded-[4px] border object-contain bg-muted" />
             )}
             {gallery && (
               <>
