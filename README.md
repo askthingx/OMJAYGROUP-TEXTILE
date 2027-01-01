@@ -44,27 +44,29 @@ The container also runs the seed on every start. An existing super admin and pas
 
 ## Database backup
 
-Code in `scripts/backup/`. It backs up the database only (not the uploaded files), encrypted, to a Cloudflare R2
+Code in `scripts/backup/`. It backs up the database only (not the uploaded files), to a Cloudflare R2
 bucket.
 
 | Backup | When | Kept |
 |---|---|---|
 | Daily | 23:00 India time (the `backup` service of Docker) | newest 7 days |
-| Restart | each start of the app container, before the SQL files run | only the latest |
+| Restart | each start of the app container, before the SQL files run | newest 7 days, the latest of each day |
 
 ```
-backup/7_days_backup/bkp_<database>/bkp_<database>_YYYY-MM-DD_HH:MM:SS-IST.dump
-backup/restart_backup/bkp_<database>/bkp_<database>_YYYY-MM-DD_HH:MM:SS-IST.dump   (only the newest)
+PROJECT_DB_BACKUP/7_days_backup/<repo>/BKP_<repo>_YYYY-MM-DD_HH:MM:SS-IST.dump
+PROJECT_DB_BACKUP/restart_backup/<repo>/BKP_<repo>_YYYY-MM-DD_HH:MM:SS-IST.dump
 ```
 
+- `<repo>` is `bkpName` of `package.json`: keep it the repository name. `BKP_PREFIX` renames the top folder; leave it
+  empty for `PROJECT_DB_BACKUP`.
 - Settings are the `BKP_` lines of `.env.example`. With no R2 settings nothing is backed up. The files are **not encrypted**: keep the bucket private,
   and give its token access to this bucket only.
 - A file is uploaded only after PostgreSQL can read it, R2 verifies every byte, and a failed
   upload is tried 3 times. The new file is then downloaded again and compared; old files are removed only
   when it is exactly the same.
 - A restart backup is also taken when the `backup` service starts, so a server reboot is covered.
-- Every restart replaces the restart file, but never with one under half its size (delete it
-  in R2 if the database really became that small).
+- A restart replaces that day's restart file; the earlier days stay. A file under half the size of the newest one is
+  not saved (delete the files in that folder in R2 if the database really became that small).
 - If the server was off at 23:00, the backup is made when it is back. A failed one is tried again every hour.
 - A failure shows only in the logs (`docker compose logs backup web`). No email is sent. Set
   `BKP_MONITOR_URL` to be warned when a night is missing.
@@ -78,7 +80,7 @@ npm run bkp:daily
 npm run bkp:restart
 npm run bkp:list
 npm run bkp:restore -- 2026-12-28 restored_db    # a daily file
-npm run bkp:restore -- latest restored_db        # the restart file
+npm run bkp:restore -- latest restored_db        # the newest restart file
 ```
 
 With Docker put `docker compose run --rm backup` in front, for example

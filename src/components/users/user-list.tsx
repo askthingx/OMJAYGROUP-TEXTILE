@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
 import { Pencil, Plus, Search, ShieldCheck } from 'lucide-react';
 import { useT } from '@/components/ui/language-provider';
 import { button, ghost, input } from '@/components/ui/styles';
 import { rightsOver, ROLE_KEYS, type Account } from '@/lib/access-rules';
 import { cn } from '@/lib/utils';
+import { useSavedSearch } from '@/hooks/use-saved-search';
 import type { listUsers } from '@/services/user.service';
 import { DeleteUser } from './delete-user';
 
@@ -18,7 +18,7 @@ const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata' });
 
 export function UserList({ actor, users }: { actor: Account; users: User[] }) {
   const t = useT();
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useSavedSearch('users');
 
   const term = search.trim().toLowerCase();
   const shown = users.filter((u) => [u.name, u.email, u.mobile, t(ROLE_KEYS[u.role])].some((v) => v?.toLowerCase().includes(term)));

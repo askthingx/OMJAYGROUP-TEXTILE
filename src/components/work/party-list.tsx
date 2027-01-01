@@ -35,7 +35,7 @@ export function PartyList({ refreshKey, onAdd, onEdit }: {
   onEdit: (p: Party) => void;
 }) {
   const { perms, isAdmin, t } = useApp();
-  const query = useListQuery();
+  const query = useListQuery('parties');
   const { page, pageSize, setTotal } = query;
   const [rows, setRows] = useState<Party[]>([]);
   const [loading, setLoading] = useState(true);

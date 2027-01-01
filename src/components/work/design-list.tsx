@@ -32,7 +32,7 @@ export function DesignList({ refreshKey, onAdd, onEdit }: {
   onEdit: (d: Design) => void;
 }) {
   const { perms, t } = useApp();
-  const query = useListQuery();
+  const query = useListQuery('designs');
   const { page, pageSize, setTotal } = query;
   const [rows, setRows] = useState<Design[]>([]);
   const [loading, setLoading] = useState(true);
