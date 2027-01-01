@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ImagePlus, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CATEGORIES, categoryKey } from '@/lib/categories';
 import { errMsg, apiFetch } from '@/lib/api-client';
 import { MAX_PHOTO_MB, prepareDesignPhoto } from '@/lib/image';
 import type { Design } from '@/services/design.service';
@@ -29,6 +31,7 @@ export function DesignFormDialog({ open, onOpenChange, editing, onSaved }: {
   const { t, refreshNumber } = useApp();
   const [file, setFile] = useState<File | null>(null);
   const [customNo, setCustomNo] = useState<string | null>(null);
+  const [category, setCategory] = useState('none');
   const [saving, setSaving] = useState(false);
   const [inputKey, setInputKey] = useState(0);
 
@@ -36,6 +39,7 @@ export function DesignFormDialog({ open, onOpenChange, editing, onSaved }: {
     if (!open) return;
     setFile(null);
     setCustomNo(editing ? editing.design_no : initialCustomNo('design'));
+    setCategory(editing?.category ? String(editing.category) : 'none');
     setInputKey((k) => k + 1);
     if (!editing) refreshNumber('design');
   }, [open, editing, refreshNumber]);
@@ -56,12 +60,13 @@ export function DesignFormDialog({ open, onOpenChange, editing, onSaved }: {
   const shown = preview ?? editing?.photoUrl ?? null;
   const custom = customNo !== null;
   const numberChanged = !!editing && !!customNo?.trim() && customNo.trim() !== editing.design_no;
-  // Adding needs a photo; editing needs a changed number or a new photo.
-  const canSave = (editing ? !!file || numberChanged : !!file) && !(custom && !customNo.trim());
+  const categoryChanged = !!editing && category !== String(editing.category ?? 'none');
+  // Adding needs a photo; editing needs a changed number, category or a new photo.
+  const canSave = (editing ? !!file || numberChanged || categoryChanged : !!file) && !(custom && !customNo.trim());
 
   const save = async () => {
     if (!file && !editing) { toast.error(t('photoRequired')); return; }
-    if (!file && editing && !numberChanged) { onOpenChange(false); return; }
+    if (!file && editing && !numberChanged && !categoryChanged) { onOpenChange(false); return; }
     if (custom && !customNo!.trim()) { toast.error(t('typeYourNumber')); return; }
     setSaving(true);
     try {
@@ -75,7 +80,11 @@ export function DesignFormDialog({ open, onOpenChange, editing, onSaved }: {
         keys = { photoKey: urls.photoKey, thumbKey: urls.thumbKey };
       }
       const typedNo = customNo?.trim();
-      const body = JSON.stringify({ ...(keys ?? {}), ...(typedNo && (!editing || typedNo !== editing.design_no) ? { designNo: typedNo } : {}) });
+      const body = JSON.stringify({
+        ...(keys ?? {}),
+        ...(typedNo && (!editing || typedNo !== editing.design_no) ? { designNo: typedNo } : {}),
+        ...(!editing || categoryChanged ? { category: category === 'none' ? null : Number(category) } : {}),
+      });
       const saved = editing
         ? await apiFetch<Design>(`/api/designs/${editing.id}`, { method: 'PATCH', body })
         : await apiFetch<Design>('/api/designs', { method: 'POST', body });
@@ -105,12 +114,22 @@ export function DesignFormDialog({ open, onOpenChange, editing, onSaved }: {
       <div className="mb-4">
         <NumberField kind="design" label={t('designNumber')} active={open} renaming={!!editing} customNo={customNo} onCustomNoChange={setCustomNo} />
       </div>
+      <div className="mb-4">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('category')}</p>
+        <Select value={category} onValueChange={setCategory}>
+          <SelectTrigger className="h-10 w-full" aria-label={t('category')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">{t('noCategory')}</SelectItem>
+            {CATEGORIES.map((c) => <SelectItem key={c} value={String(c)}>{t(categoryKey(c))}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('designImage')}{editing ? '' : ' *'}</p>
       <label className="relative block cursor-pointer">
         <input key={inputKey} type="file" accept="image/*" className="sr-only" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
         {shown ? (
           /* eslint-disable-next-line @next/next/no-img-element */
-          <img src={shown} alt="" className="t-shadow-sm aspect-[4/3] w-full rounded-2xl border border-border object-cover" />
+          <img src={shown} alt="" className="t-shadow-sm aspect-[4/3] w-full rounded-[4px] border border-border object-cover" />
         ) : (
           <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border bg-card text-muted-foreground">
             <ImagePlus className="h-8 w-8" />

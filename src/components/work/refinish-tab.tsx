@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { format, subMonths } from 'date-fns';
 import { Check, Info, Pencil, Plus, RotateCcw, Trash2, Truck, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -11,19 +10,21 @@ import { DateRangePicker } from '@/components/ui/date-range-picker';
 import { cn } from '@/lib/utils';
 import { useListQuery } from '@/hooks/use-list-query';
 import { useIsMobile } from '@/hooks/use-is-mobile';
+import { usePreloadNextPages } from '@/hooks/use-preload-next-pages';
 import { paginateArray } from '@/lib/pagination';
 import { errMsg, apiFetch } from '@/lib/api-client';
 import { translateReason } from '@/lib/i18n';
 import { sectionDef, OK_COLOR } from '@/lib/sections';
 import type { Refinish } from '@/services/refinish.service';
 import { useApp } from './provider';
+import { useSavedRange } from './use-saved-dates';
 import { ConfirmDelete } from './confirm-delete';
 import { RowMenu, type RowMenuItem } from './row-menu';
 import { ChallanAge } from './challan-age';
 import { DesignStrip } from './design-strip';
 import { HistoryDialog } from './history-dialog';
 import { PartyFilter } from './party-filter';
-import { SortPicker, type SortField, type SortState } from './sort-picker';
+import { SortHeading, SortPicker, type SortField, type SortState } from './sort-picker';
 import { StepDialog } from './step-dialog';
 import { RefinishStatus, RefinishMoveScope, REFINISH_ORDER, REFINISH_LABEL, REFINISH_NEXT_LABEL, moveFrom, type RefinishMove } from './refinish-status';
 import { RefinishFormDialog, type RefinishFormMode } from './refinish-form-dialog';
@@ -37,7 +38,6 @@ const rose = sectionDef('refinish').color;
 const ORDER = REFINISH_ORDER;
 const LABEL = REFINISH_LABEL;
 const NEXT_LABEL = REFINISH_NEXT_LABEL;
-const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 /** The day (India) a refinish came in, as `YYYY-MM-DD`, for the age in days. */
 const dayOf = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
@@ -68,7 +68,7 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
   // Two sub-tabs on the same page: refinishes from a challan, and refinishes from an earlier refinish.
   const [kind, setKind] = useState<RefinishFormMode>('challan');
   const { page, pageSize, setTotal } = query;
-  const [range, setRange] = useState({ start: fmt(subMonths(new Date(), 2)), end: fmt(new Date()) });
+  const { range, preset, setRange } = useSavedRange('refinish');
   const [status, setStatus] = useState('all');
   /** Party filter: none chosen = all parties (searchable, multi-select; only parties that have a refinish in the list are offered). */
   const [partyIds, setPartyIds] = useState<string[]>([]);
@@ -139,6 +139,10 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
         case 'refinish': r = cmpNo(a.refinish_no, b.refinish_no); break;
         case 'client': r = a.party.name.localeCompare(b.party.name, undefined, { sensitivity: 'base' }) || cmpNo(a.refinish_no, b.refinish_no); break;
         case 'pieces': r = (a.total_pieces - b.total_pieces) || cmpNo(a.refinish_no, b.refinish_no); break;
+        case 'challan': r = cmpNo(a.challan.challan_no, b.challan.challan_no) || cmpNo(a.refinish_no, b.refinish_no); break;
+        case 'design': r = cmpNo(a.items[0]?.design_no ?? '', b.items[0]?.design_no ?? '') || cmpNo(a.refinish_no, b.refinish_no); break;
+        case 'notes': r = cmpNo(a.notes ?? '', b.notes ?? '') || cmpNo(a.refinish_no, b.refinish_no); break;
+        case 'status': r = (REFINISH_ORDER.indexOf(a.status) - REFINISH_ORDER.indexOf(b.status)) || cmpNo(a.refinish_no, b.refinish_no); break;
         case 'date':
         default: r = (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0) || cmpNo(a.refinish_no, b.refinish_no); break;
       }
@@ -151,6 +155,10 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
     { key: 'refinish', label: t('refinish'), defaultDir: 'asc' },
     { key: 'client', label: t('party'), defaultDir: 'asc' },
     { key: 'pieces', label: t('sortPieces'), defaultDir: 'desc' },
+    { key: 'challan', label: t('challan'), defaultDir: 'asc' },
+    { key: 'design', label: t('designs'), defaultDir: 'asc' },
+    { key: 'status', label: t('status'), defaultDir: 'asc' },
+    { key: 'notes', label: t('notes'), defaultDir: 'asc' },
   ];
 
   // Keyed on the chosen ids (a new array comes with every reload), so a Do / undo does not send you back to page 1.
@@ -175,6 +183,7 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
   useEffect(() => { setTotal(filtered.length); }, [filtered, setTotal]);
 
   const pageRows = useMemo(() => paginateArray(sorted, page, pageSize), [sorted, page, pageSize]);
+  usePreloadNextPages(sorted, page, pageSize, (r) => r.items);
 
   // The three status counts depend on the date range only, not on paging / search / status filter.
   const loadCounts = useCallback(async () => {
@@ -391,11 +400,11 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
       )}
 
       <ListSearchBar query={query} loading={loading} placeholder={t('searchRefinish')} className={BAR_MOBILE} phoneInline>
-        <SortPicker fields={sortFields} value={sort} onChange={setSort} />
+        <SortPicker fields={sortFields} value={sort} onChange={setSort} className="lg:hidden" />
         {partyOptions.length > 0 && <PartyFilter options={partyOptions} selected={activeParties} onChange={setPartyIds} />}
         <DateRangePicker longRanges size={isMobile ? 'sm' : 'default'}
-          startDate={range.start} endDate={range.end} align="left"
-          onApply={(start, end) => { query.setPage(1); setRange({ start, end }); }}
+          startDate={range.start} endDate={range.end} preset={preset} align="left"
+          onApply={(start, end, chosen) => { query.setPage(1); setRange(start, end, chosen); }}
         />
       </ListSearchBar>
 
@@ -433,17 +442,17 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
           </div>
 
           {/* Desktop table */}
-          <TableWrap widths={[12, 10, 12, 8, 6, 9, 12, 8, 23]} stickyHeader>
+          <TableWrap widths={[11, 10, 12, 8, 9, 9, 11, 9, 21]} stickyHeader>
             <thead className="sticky top-[var(--tx-header-h,0px)] z-10 bg-background text-[length:var(--tx-fs-11,11px)] uppercase tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-3 py-2 text-left font-medium">{t('refinish')}</th>
-                <th className="px-3 py-2 text-left font-medium">{t('party')}</th>
-                <th className="px-3 py-2 text-left font-medium">{t('challan')}</th>
-                <th className="px-3 py-2 text-left font-medium">{t('designs')}</th>
-                <th className="px-3 py-2 text-right font-medium">{t('pieces')}</th>
-                <th className="px-3 py-2 text-left font-medium">{t('notes')}</th>
-                <th className="px-3 py-2 text-center font-medium">{t('status')}</th>
-                <th className="px-3 py-2 text-left font-medium">{t('age')}</th>
+                <SortHeading sortKey="refinish" label={t('refinish')} value={sort} onChange={setSort} />
+                <SortHeading sortKey="client" label={t('party')} value={sort} onChange={setSort} />
+                <SortHeading sortKey="challan" label={t('challan')} value={sort} onChange={setSort} />
+                <SortHeading sortKey="design" label={t('designs')} value={sort} onChange={setSort} />
+                <SortHeading sortKey="pieces" label={t('pieces')} defaultDir="desc" value={sort} onChange={setSort} className="text-right" />
+                <SortHeading sortKey="notes" label={t('notes')} value={sort} onChange={setSort} />
+                <SortHeading sortKey="status" label={t('status')} value={sort} onChange={setSort} className="text-center" />
+                <SortHeading sortKey="date" label={t('age')} reversed value={sort} onChange={setSort} />
                 <th className="px-3 py-2" />
               </tr>
             </thead>

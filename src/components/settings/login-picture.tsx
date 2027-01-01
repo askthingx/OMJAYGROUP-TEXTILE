@@ -39,7 +39,7 @@ export function LoginPicture({ version, pick, onPick, busy }: { version: number;
   return (
     <section className={`${card} flex items-center gap-4`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- our own route, or a file not yet uploaded */}
-      <img src={preview} alt="" className="h-20 w-32 shrink-0 rounded-lg border border-border bg-muted object-cover" />
+      <img src={preview} alt="" className="h-20 w-32 shrink-0 rounded-[4px] border border-border bg-muted object-cover" />
       <div className="min-w-0 flex-1">
         <h2 className="text-sm font-semibold">{t('loginPicture')}</h2>
         <p className="text-xs text-muted-foreground">{t('loginPictureHint')}</p>

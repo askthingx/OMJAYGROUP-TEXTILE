@@ -92,7 +92,7 @@ export function StepDialog({ open, title, color, icon: HeadIcon, info, askReason
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o && !busy) { if (dirty) setAsking(true); else onClose(); } }}>
       <DialogContent
-        className="max-w-[calc(100%-2rem)] gap-3 overflow-x-hidden p-4 sm:max-w-xs"
+        className="max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] gap-3 overflow-x-hidden p-4 sm:max-w-xs"
         // Going forward the only field is an optional remark: do not focus it (on a phone that pops the keyboard up over the
         // screen). Focus goes to Confirm on a computer, so Enter confirms; on a touch screen nothing is focused.
         // (Undo has a required reason, so the dialog keeps its normal focus there.)
@@ -134,9 +134,9 @@ export function StepDialog({ open, title, color, icon: HeadIcon, info, askReason
               <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-800">{t('noJobworkerForStep')}</p>
             ) : (
               <Select value={workerId} onValueChange={setWorkerId}>
-                <SelectTrigger className="h-9 w-full" aria-label={t('pickJobworker')}><SelectValue placeholder={t('pickJobworker')} /></SelectTrigger>
-                <SelectContent>
-                  {workers.map((w) => <SelectItem key={w.id} value={w.id}>{jobWorkerLabel(w)}</SelectItem>)}
+                <SelectTrigger className="h-9 w-full min-w-0 text-left *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate" aria-label={t('pickJobworker')}><SelectValue placeholder={t('pickJobworker')} /></SelectTrigger>
+                <SelectContent className="max-w-(--radix-select-trigger-width)">
+                  {workers.map((w) => <SelectItem key={w.id} value={w.id} className="[overflow-wrap:anywhere]">{jobWorkerLabel(w)}</SelectItem>)}
                 </SelectContent>
               </Select>
             ))}

@@ -251,7 +251,7 @@ export function RefinishFormDialog({ open, mode, onOpenChange, editing, onSaved 
               <ul className="mb-2.5 max-h-[15rem] space-y-2.5 overflow-y-auto overscroll-contain pr-0.5">
                 {source.items.filter((i) => i.design_id in picked).map((i) => (
                   <li key={i.design_id} className="t-shadow-sm flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5">
-                    <DesignPhoto thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} className="h-12 w-12 rounded-xl" />
+                    <DesignPhoto thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} className="h-12 w-12" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold tabular-nums">{i.design_no}</p>
                       <p className="text-[length:var(--tx-fs-10,10px)] text-muted-foreground">{t('maxPieces')} {i.pieces}</p>

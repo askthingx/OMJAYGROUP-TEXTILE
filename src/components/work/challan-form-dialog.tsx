@@ -15,6 +15,8 @@ import type { Challan } from '@/services/challan.service';
 import type { Party } from '@/services/party.service';
 import type { Design } from '@/services/design.service';
 import type { Fabric } from '@/services/fabric.service';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CATEGORIES, categoryKey } from '@/lib/categories';
 import { useApp } from './provider';
 import { DesignPhoto } from './design-photo';
 import { SearchPicker, type PickerOption } from './search-picker';
@@ -25,10 +27,10 @@ import { LabelPicker } from './challan-labels';
 import { clearDraft, draftKey, readDraft, useDraftWriter } from './use-draft';
 
 /** `custom`: a design typed by name (no photo): `name` is its name, and `designId` stays '' until the challan is saved. */
-interface Line { key: number; designId: string; pieces: number; rate: string; fabricId: string; custom?: boolean; name?: string }
+interface Line { key: number; designId: string; pieces: number; rate: string; fabricId: string; category: string; custom?: boolean; name?: string }
 const DEFAULT_PIECES = 10;
 let lineKey = 0;
-const newLine = (designId = '', pieces = DEFAULT_PIECES, rate = '', fabricId = ''): Line => ({ key: ++lineKey, designId, pieces, rate, fabricId });
+const newLine = (designId = '', pieces = DEFAULT_PIECES, rate = '', fabricId = '', category = ''): Line => ({ key: ++lineKey, designId, pieces, rate, fabricId, category });
 const NO_FABRIC = 'none';
 const newCustom = (name: string): Line => ({ ...newLine('', DEFAULT_PIECES, ''), custom: true, name });
 const num = (n: number) => n.toLocaleString('en-IN');
@@ -79,12 +81,12 @@ export function ChallanFormDialog({ open, onOpenChange, editing, onSaved }: {
     setCustomNo(editing ? editing.challan_no : initialCustomNo('challan'));
     setCustomOn(false); setCustomText('');
     setDate(editing?.challan_date ?? format(new Date(), 'yyyy-MM-dd'));
-    setLines(editing ? editing.items.map((i) => ({ ...newLine(i.design_id, i.pieces, i.rate !== null && i.rate !== undefined ? String(i.rate) : '', i.fabric?.id ?? ''), ...(i.is_custom ? { custom: true, name: i.design_no } : {}) })) : []);
+    setLines(editing ? editing.items.map((i) => ({ ...newLine(i.design_id, i.pieces, i.rate !== null && i.rate !== undefined ? String(i.rate) : '', i.fabric?.id ?? '', String(i.category ?? '')), ...(i.is_custom ? { custom: true, name: i.design_no } : {}) })) : []);
     if (draft) {
       setPartyId(draft.partyId ?? ''); setNotes(draft.notes ?? ''); setLabelIds(draft.labelIds ?? []);
       if (draft.date) setDate(draft.date);
       setCustomNo(draft.customNo ?? null);
-      setLines((draft.lines ?? []).map((l) => ({ ...l, key: ++lineKey })));
+      setLines((draft.lines ?? []).map((l) => ({ ...l, category: l.category ?? '', key: ++lineKey })));
     }
     if (!editing) refreshNumber('challan');
     setLoading(true);
@@ -119,7 +121,7 @@ export function ChallanFormDialog({ open, onOpenChange, editing, onSaved }: {
   const started = !!editing && editing.items.some((i) => i.steps_done > 0);
   /** Designs that finished every step: their pieces are locked. */
   const closed = new Set((editing?.items ?? []).filter((i) => i.steps_done >= totalSteps(stepCfg)).map((i) => i.design_id));
-  const canSave = !!partyId && !!date && lines.length > 0 && lines.every((l) => (l.designId || (l.custom && l.name)) && l.pieces > 0) && !(custom && !customNo.trim());
+  const canSave = !!partyId && !!date && lines.length > 0 && lines.every((l) => (l.designId || (l.custom && l.name)) && l.pieces > 0 && l.category) && !(custom && !customNo.trim());
 
   /** A fabric typed in a row's picker that does not exist yet: make it and put it on that row. */
   const addFabric = async (key: number, name: string) => {
@@ -152,7 +154,7 @@ export function ChallanFormDialog({ open, onOpenChange, editing, onSaved }: {
     try {
       const body = JSON.stringify({
         partyId, notes, challanDate: date, labelIds,
-        items: lines.map((l) => ({ ...(l.designId ? { designId: l.designId } : { customName: l.name }), pieces: l.pieces, rate: l.rate === '' ? null : Number(l.rate), fabricId: l.fabricId || null })),
+        items: lines.map((l) => ({ ...(l.designId ? { designId: l.designId } : { customName: l.name }), pieces: l.pieces, rate: l.rate === '' ? null : Number(l.rate), fabricId: l.fabricId || null, category: Number(l.category) })),
         ...(!customNo?.trim() || (editing && customNo.trim() === editing.challan_no) ? {} : { challanNo: customNo.trim() }),
       });
       const saved = editing
@@ -263,7 +265,7 @@ export function ChallanFormDialog({ open, onOpenChange, editing, onSaved }: {
                     <li key={l.key} className="t-shadow-sm flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl border border-border bg-card px-2 py-1.5">
                       {l.custom
                         ? <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-muted text-muted-foreground"><Tag className="h-4 w-4" /></span>
-                        : d && <DesignPhoto thumbUrl={d.thumbUrl} photoUrl={d.photoUrl} designNo={d.design_no} className="h-9 w-9 rounded-lg" />}
+                        : d && <DesignPhoto thumbUrl={d.thumbUrl} photoUrl={d.photoUrl} designNo={d.design_no} className="h-9 w-9" />}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-bold tabular-nums sm:text-sm">{l.custom ? l.name : d?.design_no ?? '…'}</span>
                         {l.custom && <span className="block text-[length:var(--tx-fs-10,10px)] font-medium text-muted-foreground">{t('custom')}</span>}
@@ -303,15 +305,24 @@ export function ChallanFormDialog({ open, onOpenChange, editing, onSaved }: {
                         </div>
                         {/* The fabric of this design, on the same line: only the active ones (the one already chosen stays even if made inactive since). */}
                         {(perms.can_add_design || fabrics.some((f) => f.is_active || f.id === l.fabricId)) && (
-                          <div className="w-[13.5rem] max-w-full">
+                          <div className="w-48 max-w-full">
                             <SearchPicker
-                              keepsField inputClassName="h-7 rounded-lg" label={t('fabric')} placeholder={t(perms.can_add_design ? 'pickOrAddFabric' : 'pickFabric')} emptyText={t('noMatch')}
+                              keepsField inputClassName="h-7 rounded-lg" label={t('fabric')} placeholder={t('pickFabric')} emptyText={t('noMatch')}
                               value={l.fabricId} onChange={(v) => setLine(l.key, { fabricId: v === NO_FABRIC ? '' : v })}
                               options={[...(l.fabricId ? [{ id: NO_FABRIC, label: t('noFabric') }] : []), ...fabrics.filter((f) => f.is_active || f.id === l.fabricId).map((f) => ({ id: f.id, label: f.is_active ? f.name : `${f.name} (${t('inactive')})` }))]}
                               addText={t('add')} onCreate={perms.can_add_design ? (name) => addFabric(l.key, name) : undefined}
                             />
                           </div>
                         )}
+                        {/* Required: the form cannot be saved until every design has one. */}
+                        <Select value={l.category} onValueChange={(v) => setLine(l.key, { category: v })}>
+                          <SelectTrigger className="!h-7 w-44 rounded-lg text-xs sm:text-sm" aria-label={t('category')} aria-required>
+                            <SelectValue placeholder={`${t('selectCategory')} *`} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CATEGORIES.map((c) => <SelectItem key={c} value={String(c)}>{t(categoryKey(c))}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
                       </div>
                     </li>
                   );
@@ -334,7 +345,7 @@ export function ChallanFormDialog({ open, onOpenChange, editing, onSaved }: {
             ) : designs.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground">{t('noDesignsYet')}</p>
             ) : (
-              <SearchPicker value="" options={designOptions} disabledIds={used} onChange={(id) => setLines((ls) => [...ls, newLine(id)])} placeholder={`+ ${t('searchOrPickDesign')}`} emptyText={t('noMatch')} />
+              <SearchPicker value="" options={designOptions} disabledIds={used} onChange={(id) => setLines((ls) => [...ls, newLine(id, DEFAULT_PIECES, '', '', String(byId.get(id)?.category ?? ''))])} placeholder={`+ ${t('searchOrPickDesign')}`} emptyText={t('noMatch')} />
             )}
           </section>
 

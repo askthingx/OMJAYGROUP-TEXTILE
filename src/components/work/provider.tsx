@@ -14,7 +14,7 @@ import { apiFetch } from '@/lib/api-client';
 export type { Theme, FontSize };
 
 interface AppContextValue {
-  user: { name: string; role: Role };
+  user: { id: string; name: string; role: Role };
   companyName: string;
   /** From Settings: days after which an open challan, or a design waiting in Value Add, turns red. */
   alerts: { overdueDays: number; valueAddDays: number };
@@ -52,9 +52,6 @@ export function useApp() {
   return v;
 }
 
-/** localStorage keys of the Dashboard's remembered dates start with this; they are wiped when the user signs out. */
-export const DASH_DATES_PREFIX = 'app_dash_dates_';
-
 /** How long the colour cross-fade runs when the theme changes (keep in sync with `.tx-animating` in theme.css). */
 const SWITCH_MS = 450;
 let fadeTimer: number | undefined;
@@ -64,7 +61,7 @@ const remember = (name: string, value: string) => { document.cookie = `${name}=$
 
 export function AppProvider({ children, user, companyName, alerts, perms, theme: savedTheme, fontSize: savedFontSize }: {
   children: React.ReactNode;
-  user: { name: string; role: Role };
+  user: { id: string; name: string; role: Role };
   companyName: string;
   alerts: { overdueDays: number; valueAddDays: number };
   perms: Perms;
