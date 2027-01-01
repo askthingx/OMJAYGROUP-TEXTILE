@@ -269,7 +269,7 @@ function JobCard({ challan, color, large, canDoNext, onDo, onUndo, onHistory, ca
       <div className="flex items-center gap-2.5">
         <div className="flex shrink-0 gap-1.5">
           {challan.items.slice(0, 3).map((i) => (
-            <DesignPhoto key={i.design_id} thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} all={challan.items} className="h-14 w-14 rounded-[14px]" />
+            <DesignPhoto key={i.design_id} thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} all={challan.items} className="h-14 w-14" />
           ))}
         </div>
         <span className="flex-1" />

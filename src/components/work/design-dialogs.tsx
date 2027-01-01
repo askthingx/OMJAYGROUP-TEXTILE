@@ -129,7 +129,7 @@ export function DesignFormDialog({ open, onOpenChange, editing, onSaved }: {
         <input key={inputKey} type="file" accept="image/*" className="sr-only" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
         {shown ? (
           /* eslint-disable-next-line @next/next/no-img-element */
-          <img src={shown} alt="" className="t-shadow-sm aspect-[4/3] w-full rounded-2xl border border-border object-cover" />
+          <img src={shown} alt="" className="t-shadow-sm aspect-[4/3] w-full rounded-[4px] border border-border object-cover" />
         ) : (
           <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border bg-card text-muted-foreground">
             <ImagePlus className="h-8 w-8" />

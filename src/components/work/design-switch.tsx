@@ -43,7 +43,7 @@ export function DesignSwitch({ items, value, onChange }: {
             key={i.design_id} type="button" role="tab" aria-selected={value === i.design_id} onClick={() => onChange(i.design_id)}
             className={cn(chip, value === i.design_id ? 'border-foreground' : 'border-border')}
           >
-            <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg border bg-muted">
+            <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[4px] border bg-muted">
               {i.thumbUrl ?? i.photoUrl
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={(i.thumbUrl ?? i.photoUrl) as string} alt={i.design_no} className="h-full w-full object-cover" loading="lazy" />

@@ -81,7 +81,7 @@ export function RefinishStatus({ r, onMove }: { r: Refinish; onMove: (m: Refinis
             </li>
             {r.items.map((i) => (
               <li key={i.design_id} className="flex flex-wrap items-center gap-2 px-3 py-2">
-                <DesignPhoto thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} all={r.items} className="h-9 w-9 shrink-0 rounded-md" />
+                <DesignPhoto thumbUrl={i.thumbUrl} photoUrl={i.photoUrl} designNo={i.design_no} all={r.items} className="h-9 w-9 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold tabular-nums">{i.design_no}</span>
                   <span className="block text-[length:var(--tx-fs-11,11px)] text-muted-foreground">{i.pieces} {t('pieces')}</span>
@@ -124,7 +124,7 @@ export function RefinishMoveScope({ move, onChange }: { move: RefinishMove; onCh
       {chip('all', null, row.status, <span className="text-sm font-bold">{t('allDesigns')}</span>)}
       {row.items.map((i) => chip(i.design_id, i.design_id, i.status, (
         <>
-          <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-md border bg-muted">
+          <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-[4px] border bg-muted">
             {i.thumbUrl ?? i.photoUrl
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={(i.thumbUrl ?? i.photoUrl) as string} alt={i.design_no} className="h-full w-full object-cover" />
