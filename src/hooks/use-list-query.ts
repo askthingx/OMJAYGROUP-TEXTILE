@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useKept } from '@/hooks/use-kept';
+import { useSavedSearch } from '@/hooks/use-saved-search';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 
 /**
@@ -13,11 +14,12 @@ import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
  * `appliedSearch`, `page` and `pageSize` are what the fetch should depend on;
  * `search` is only the input's value.
  *
- * With `keepAs`, the search and the page are still there after leaving the screen and coming back.
+ * The search text is remembered under `searchName` until the user clears it (see useSavedSearch).
+ * With `keepAs`, the page is also still there after leaving the screen and coming back.
  */
-export function useListQuery(initialPageSize: number = DEFAULT_PAGE_SIZE, keepAs: string | null = null) {
-  const [search, setSearch] = useKept(keepAs && `${keepAs}_search`, '');
-  const [appliedSearch, setAppliedSearch] = useState(search);
+export function useListQuery(searchName: string, initialPageSize: number = DEFAULT_PAGE_SIZE, keepAs: string | null = null) {
+  const [search, setSearch, savedSearch] = useSavedSearch(searchName);
+  const [appliedSearch, setAppliedSearch] = useState(savedSearch);
   const [page, setPage] = useKept(keepAs && `${keepAs}_page`, 1);
   const [pageSize, setPageSize] = useKept(keepAs && `${keepAs}_size`, initialPageSize);
   const [total, setTotal] = useState(0);

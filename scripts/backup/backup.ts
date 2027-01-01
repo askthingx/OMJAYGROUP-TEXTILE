@@ -74,7 +74,7 @@ export async function backup(config: Config, kind: Kind, slot?: number) {
         await Promise.all(targets.map(async ({ storage, previous }) => {
           try {
             if (kind === 'restart' && previous && size < previous.size / 2) {
-              throw new Error(`The new file (${size} bytes) is under half of the kept one (${previous.size} bytes), so it was NOT replaced. If that is right, delete ${folder}/${previous.name} there.`);
+              throw new Error(`The new file (${size} bytes) is under half of the kept one (${previous.size} bytes), so it was NOT saved. If that is right, delete the files in ${folder}/ there.`);
             }
             await retry(storage.label, async () => {
               await storage.put(folder, name, file);
@@ -85,7 +85,7 @@ export async function backup(config: Config, kind: Kind, slot?: number) {
               throw new Error('The stored file is not the one that was sent. It was removed and the old one kept.');
             });
             console.log(`${storage.label}: saved ${folder}/${name} (${size} bytes).`);
-            for (const old of expired((await storage.list(folder)).map((f) => f.name), base, kind, name)) {
+            for (const old of expired((await storage.list(folder)).map((f) => f.name), base, name)) {
               await storage.remove(folder, old);
               console.log(`${storage.label}: removed old ${old}.`);
             }

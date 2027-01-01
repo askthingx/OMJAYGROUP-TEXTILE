@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { format, subDays } from 'date-fns';
 import { ArrowDown, ArrowUp, ArrowUpDown, Download, Loader2, Search, Truck } from 'lucide-react';
+import { useSavedSearch } from '@/hooks/use-saved-search';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -122,7 +123,7 @@ function SortHeading({ column, sort, onSort }: { column: (typeof COLUMNS)[number
 export function DeliveryHistoryDialog({ initialDay, onClose }: { initialDay: string; onClose: () => void }) {
   const { t, companyName } = useApp();
   const [range, setRange] = useState({ start: initialDay, end: initialDay });
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useSavedSearch('delivery');
   const [sort, setSort] = useState<LineSort>({ key: 'date', dir: 'desc' });
   const [lines, setLines] = useState<DeliveryLine[] | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);

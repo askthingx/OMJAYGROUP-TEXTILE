@@ -29,8 +29,10 @@ PDF headings are English, and the PDF font draws English letters only.
   A named choice ("Last 2 Months", "Last 1 Year") moves with the calendar; a Custom Range stays as picked.
 - A list's rows load together, so turning a page asks the server for nothing. The photos of the next two pages are
   fetched ahead, and a photo keeps one link for the whole day so it is not downloaded again.
-- Opening a challan and coming back keeps the list's search, stage card, party filter and page, until the browser tab
-  is closed.
+- Every list's search (challans, refinish, the masters, users, delivery history, the dashboard's "See all" lists) stays
+  until the user clears it: after changing tab, refreshing, signing out or closing the browser. Each user has their own,
+  on that device.
+- Opening a challan and coming back keeps the list's stage card, party filter and page, until the browser tab is closed.
 - With one page the bar shows just "1", without the back and next arrows.
 - On a wide screen the Challan and Refinish tables sort from their column headings; on smaller screens, from the
   sort dropdown.

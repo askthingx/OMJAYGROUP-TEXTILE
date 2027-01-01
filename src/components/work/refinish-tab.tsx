@@ -64,7 +64,7 @@ export function RefinishTab({ reloadKey, formMode, onFormModeChange }: {
 }) {
   const { perms, isAdmin, t, lang } = useApp();
   const isMobile = useIsMobile();
-  const query = useListQuery();
+  const query = useListQuery('refinish');
   // Two sub-tabs on the same page: refinishes from a challan, and refinishes from an earlier refinish.
   const [kind, setKind] = useState<RefinishFormMode>('challan');
   const { page, pageSize, setTotal } = query;
