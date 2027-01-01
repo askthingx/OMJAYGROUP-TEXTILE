@@ -80,7 +80,7 @@ export function OverviewTab({ reloadKey, onAddChallan, onOpenRefinish }: {
 
   // Search, filters and page stay while a challan is open, so Back shows the same list.
   const keepAs = `work_challans_${user.id}`;
-  const query = useListQuery(DEFAULT_PAGE_SIZE, keepAs);
+  const query = useListQuery('challans', DEFAULT_PAGE_SIZE, keepAs);
   const { page, pageSize, setTotal } = query;
   const { range, preset, setRange } = useSavedRange('challans');
   const [stage, setStage] = useKept(`${keepAs}_stage`, 'all');

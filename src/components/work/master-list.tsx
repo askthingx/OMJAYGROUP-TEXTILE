@@ -47,7 +47,7 @@ export function MasterList<T extends Row>({ api, listKey, refreshKey, columns, s
   onEdit: (r: T) => void;
 }) {
   const { t } = useApp();
-  const query = useListQuery();
+  const query = useListQuery(api);
   const { page, pageSize, setTotal } = query;
   const [rows, setRows] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);

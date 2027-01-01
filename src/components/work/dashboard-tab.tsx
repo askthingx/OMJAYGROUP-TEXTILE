@@ -21,6 +21,7 @@ import { useSaved, useSavedRange } from './use-saved-dates';
 import { EmptyState } from './ui-bits';
 import { CountUp } from './ui-flow';
 import { useIsMobile } from '@/hooks/use-is-mobile';
+import { useSavedSearch } from '@/hooks/use-saved-search';
 
 /**
  * The Dashboard tab: plain-words business numbers for a date range. One page date (top right) plus a small date
@@ -482,13 +483,14 @@ function TopList({ rows }: { rows: React.ReactNode[] }) {
   // The negative margin and padding let rows that stick out a little (their hover wash) stay inside the scrolling box.
   return <div ref={ref} className="relative -mx-2 overscroll-contain px-2" style={h ? { maxHeight: h, overflowY: 'auto' } : undefined}>{rows}</div>;
 }
-function AllDialog({ open, onClose, title, count, searchLabel, children }: {
-  open: boolean; onClose: () => void; title: string; count: number; searchLabel: string;
+function AllDialog({ name, open, onClose, title, count, searchLabel, children }: {
+  /** The list's own name, under which its search is remembered. */
+  name: string; open: boolean; onClose: () => void; title: string; count: number; searchLabel: string;
   children: (q: string) => React.ReactNode;
 }) {
-  const [q, setQ] = useState('');
+  const [q, setQ] = useSavedSearch(name);
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) { onClose(); setQ(''); } }}>
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="flex max-h-[85vh] flex-col gap-2 p-4 sm:max-w-xl">
         <DialogHeader className="space-y-0.5">
           <DialogTitle className="text-base">{title} <span className="text-sm font-normal text-muted-foreground">({count})</span></DialogTitle>
@@ -558,7 +560,7 @@ function PartyInner({ d }: { d: Dash }) {
       <Chips value={money ? sort : 'pcs'} onChange={setSort} opts={opts} />
       <TopList rows={rows.slice(0, TOP_N).map((p) => row(p))} />
       <SeeAll shown={TOP_N} total={rows.length} onClick={() => setAll(true)} />
-      <AllDialog open={all} onClose={() => setAll(false)} title={t('dbPartyT')} count={rows.length} searchLabel={t('dbSearchParty')}>
+      <AllDialog name="db_parties" open={all} onClose={() => setAll(false)} title={t('dbPartyT')} count={rows.length} searchLabel={t('dbSearchParty')}>
         {(q) => {
           const list = rows.filter((p) => p.name.toLowerCase().includes(q));
           return list.length ? list.map((p) => row(p, true)) : <p className="py-6 text-center text-xs text-muted-foreground">{t('noMatch')}</p>;
@@ -622,7 +624,7 @@ function DesignInner({ d }: { d: Dash }) {
       <p className="mb-1 text-xs text-muted-foreground">{t('stageTotal')}: <b className="num text-foreground">{num(totalPieces)}</b> {t('dbPcs')}</p>
       <TopList rows={rows.slice(0, TOP_N).map((x) => row(x))} />
       <SeeAll shown={TOP_N} total={rows.length} onClick={() => setAll(true)} />
-      <AllDialog open={all} onClose={() => setAll(false)} title={t('dbDesignT')} count={rows.length} searchLabel={t('dbSearchDesign')}>
+      <AllDialog name="db_designs" open={all} onClose={() => setAll(false)} title={t('dbDesignT')} count={rows.length} searchLabel={t('dbSearchDesign')}>
         {(q) => {
           const list = rows.filter((x) => x.design_no.toLowerCase().includes(q));
           return list.length ? list.map((x) => row(x, true)) : <p className="py-6 text-center text-xs text-muted-foreground">{t('noMatch')}</p>;
@@ -640,7 +642,7 @@ const backOf = (r: RfRow) => r.rf + r.from;
 const pctOf = (r: RfRow) => (r.pieces ? (backOf(r) / r.pieces) * 100 : 0);
 
 /** One short line per party or design: name, a two-shade bar (refinish, from refinish), pieces and the share of its own pieces. */
-function RfList({ rows, searchLabel, title }: { rows: RfRow[]; searchLabel: string; title: string }) {
+function RfList({ name, rows, searchLabel, title }: { name: string; rows: RfRow[]; searchLabel: string; title: string }) {
   const { t } = useApp();
   const [all, setAll] = useState(false);
   const list = rows.filter((r) => backOf(r) > 0).sort((a, b) => backOf(b) - backOf(a));
@@ -663,7 +665,7 @@ function RfList({ rows, searchLabel, title }: { rows: RfRow[]; searchLabel: stri
     <>
       <TopList rows={list.slice(0, TOP_N).map((x) => row(x))} />
       <SeeAll shown={TOP_N} total={list.length} onClick={() => setAll(true)} />
-      <AllDialog open={all} onClose={() => setAll(false)} title={title} count={list.length} searchLabel={searchLabel}>
+      <AllDialog name={name} open={all} onClose={() => setAll(false)} title={title} count={list.length} searchLabel={searchLabel}>
         {(q) => {
           const f = list.filter((r) => r.name.toLowerCase().includes(q));
           return f.length ? f.map(row) : <p className="py-6 text-center text-xs text-muted-foreground">{t('noMatch')}</p>;
@@ -705,8 +707,8 @@ function RefinishInner({ d }: { d: Dash }) {
         />
         <p className="mt-2 text-xs"><b style={{ color: TXT[l] }}>{fill(t('dbRfOfRecv'), { p: Math.round(pct * 10) / 10 })}</b> · {t('dbRfPending')} <b className="num">{num(r.pendingPieces)}</b></p>
       </div>
-      <div className="min-w-0"><h3 className="mb-1 text-xs font-bold">{t('dbRfPartyT')}</h3><RfList rows={parties} title={t('dbRfPartyT')} searchLabel={t('dbSearchParty')} /></div>
-      <div className="min-w-0"><h3 className="mb-1 text-xs font-bold">{t('dbRfDesignT')}</h3><RfList rows={designs} title={t('dbRfDesignT')} searchLabel={t('dbSearchDesign')} /></div>
+      <div className="min-w-0"><h3 className="mb-1 text-xs font-bold">{t('dbRfPartyT')}</h3><RfList name="db_refinish_parties" rows={parties} title={t('dbRfPartyT')} searchLabel={t('dbSearchParty')} /></div>
+      <div className="min-w-0"><h3 className="mb-1 text-xs font-bold">{t('dbRfDesignT')}</h3><RfList name="db_refinish_designs" rows={designs} title={t('dbRfDesignT')} searchLabel={t('dbSearchDesign')} /></div>
       <div className="min-w-0">
         <h3 className="mb-1 text-xs font-bold">{t('dbRfReasonT')}</h3>
         {r.reasons.length === 0 ? <p className="py-4 text-center text-xs text-muted-foreground">—</p> : (
@@ -783,7 +785,7 @@ function QualityInner({ d }: { d: Dash }) {
           </div>
         </div>
       </div>
-      <AllDialog open={all} onClose={() => setAll(false)} title={t('dbQT')} count={sorted.length} searchLabel={t(kind === 'party' ? 'dbSearchParty' : 'dbSearchDesign')}>
+      <AllDialog name={`db_quality_${kind}`} open={all} onClose={() => setAll(false)} title={t('dbQT')} count={sorted.length} searchLabel={t(kind === 'party' ? 'dbSearchParty' : 'dbSearchDesign')}>
         {(q) => {
           const f = sorted.filter((r) => r.name.toLowerCase().includes(q));
           return f.length ? f.map(row) : <p className="py-6 text-center text-xs text-muted-foreground">{t('noMatch')}</p>;

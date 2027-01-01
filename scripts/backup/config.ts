@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 export type Kind = 'daily' | 'restart';
 
-export const KEEP_DAILY = 7;
+export const KEEP_DAYS = 7;
 const IST = 5.5 * 3600_000; // India has no daylight saving
 const DAY = 24 * 3600_000;
 
@@ -42,11 +42,12 @@ export function appName(): string {
 }
 
 export function names(url: string, prefix = '', name = '') {
-  const base = `bkp_${(name || databaseName(url)).replace(/[^\w.-]/g, '_')}`;
+  const project = (name || databaseName(url)).replace(/[^\w.-]/g, '_');
+  const base = `BKP_${project}`;
   const root = prefix.split('/').map((p) => p.trim()).filter(Boolean);
   return {
     base,
-    folder: (kind: Kind) => [...root, kind === 'daily' ? '7_days_backup' : 'restart_backup', base].join('/'),
+    folder: (kind: Kind) => [...root, kind === 'daily' ? '7_days_backup' : 'restart_backup', project].join('/'),
     file: (date: string, time: string) => `${base}_${date}_${time}-IST.dump`,
   };
 }
@@ -66,16 +67,15 @@ export const newestFirst = (files: string[], base: string) => files.filter((f) =
   return a < b ? 1 : -1;
 });
 
-/** To remove after `saved` arrived: restart keeps only it, daily keeps one file for each of the newest 7 dates. */
-export function expired(files: string[], base: string, kind: Kind, saved: string) {
+/** To remove after `saved` arrived, daily and restart alike: one file stays for each of the newest 7 dates. */
+export function expired(files: string[], base: string, saved: string) {
   const all = newestFirst([...new Set(files)], base);
-  if (kind === 'restart') return all.filter((f) => f !== saved);
   const kept = new Map<string, string>([[dateOf(saved, base)!, saved]]);
   for (const f of all) {
     const date = dateOf(f, base)!;
     if (date && !kept.has(date)) kept.set(date, f);
   }
-  const keep = new Set([...kept.keys()].sort().reverse().slice(0, KEEP_DAILY).map((date) => kept.get(date)));
+  const keep = new Set([...kept.keys()].sort().reverse().slice(0, KEEP_DAYS).map((date) => kept.get(date)));
   return all.filter((f) => dateOf(f, base) && !keep.has(f));
 }
 
@@ -94,7 +94,7 @@ export function readConfig(env: Record<string, string | undefined> = process.env
   }
   if (!Object.values(r2).every(Boolean)) throw new Error('R2 is half set: BKP_R2_ACCOUNT_ID (or BKP_R2_ENDPOINT), BKP_R2_ACCESS_KEY_ID, BKP_R2_SECRET_ACCESS_KEY and BKP_R2_BUCKET are all needed.');
   if (!env.DATABASE_URL) throw new Error('DATABASE_URL is not set.');
-  return { databaseUrl: env.DATABASE_URL, r2, prefix: get('PREFIX') || 'backup', name: appName(), monitorUrl: get('MONITOR_URL') };
+  return { databaseUrl: env.DATABASE_URL, r2, prefix: get('PREFIX') || 'PROJECT_DB_BACKUP', name: appName(), monitorUrl: get('MONITOR_URL') };
 }
 
 export type Config = NonNullable<ReturnType<typeof readConfig>>;
